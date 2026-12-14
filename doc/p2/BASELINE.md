@@ -2,7 +2,7 @@
 
 ## 先确认起点
 
-A01 交付协作规则和行为约定。**A01 合入后，A 核查合并结果及远端 `develop`，再向 A–E 公布一个完整的 40 位提交 SHA。** 此前不要用下表中的旧基线或 A01 的 PR head 分发任务。F 从 [dsh-plugin 的 main](https://github.com/arcflute/dsh-plugin/tree/main) 独立开始。
+A01 交付协作规则和行为约定。**A01 合入后，组长核实 PR #1 的实际合并结果与远端 `develop`，向 A–E 公布该合并结果的完整 40 位提交 SHA。团队起点必须与这个值完全一致。** 此前不要用下表中的旧基线或 A01 的 PR head 分发任务。F 从 [dsh-plugin 的 main](https://github.com/arcflute/dsh-plugin/tree/main) 独立开始。
 
 | A00 核实的历史来源 | Git 对象 ID |
 |---|---|
@@ -32,12 +32,15 @@ A01 交付协作规则和行为约定。**A01 合入后，A 核查合并结果�
   test "$BASE" != "$(git rev-parse 'refs/tags/final^{commit}')"
   git merge-base --is-ancestor 'refs/tags/final^{commit}' "$BASE"
   git merge-base --is-ancestor "$BASE" origin/develop
+  git rev-list --first-parent origin/develop | grep -Fx "$BASE" >/dev/null
   git switch --no-track -c "$BRANCH" "$BASE"
   git rev-parse HEAD
 )
 ```
 
-核对输出与公布值完全一致。命令块在子 shell 中运行，成功后用 `cd svg-editor-phase2` 进入工作副本。即使远端有新提交也保持首个分支起点不变。引用、权限或祖先关系异常时先核查，不移动标签或共享分支。
+普通合并会使 PR head 和分支内的中间提交也成为 `develop` 的祖先。`--first-parent` 只沿第一父提交链回溯，排除这些仅经侧分支可达的提交。`develop` 后续前进时，原合并提交仍可通过检查。第一父链上还会有其他提交，祖先关系和第一父链都不能单独证明某个 SHA 就是指定起点。
+
+请逐位核对 `git rev-parse HEAD` 输出与组长公布的 A01 实际合并 SHA。即使 `develop` 前进，也不要用它的最新值替换公布值。命令块在子 shell 中运行，成功后用 `cd svg-editor-phase2` 进入工作副本。若不匹配或任一检查失败，先核查原因，不移动标签或共享分支。
 
 ## B–E 并行开工
 
@@ -77,10 +80,20 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | 
 |---|---|---|
 | `Command` | C，`CommandDispatcher.execute`、`Command.execute` | 命令名、参数规则和帮助来自同一注册来源。C 交默认命令注册函数。查询不改变历史，`stats` 通过 `root()` 读取只读 `NodeInfo`，`dir` 通过适配器读取进程当前目录，不要求文档。 |
 | `ShapeProvider` | D，`ShapeFactory.create/describe`、`XmlSvgCodec.decode` | D 交默认图形注册函数、参数描述、创建和读回规则、逻辑类型映射。创建与导入共用提供者，未启用 box 时标记组按普通 g 读回。 |
-| `AttributeHandler` | E，`SetCommand.apply`、`EditorSession.executeEdit` | 只读匹配，在同一候选文档中编辑。无匹配才沿用原属性白名单。多命中策略由 E 在 ADR 中说明并测试。命中后失败丢弃全部改动，两个历史栈不变。 |
+| `AttributeHandler` | E，`SetCommand.apply`、`EditorSession.executeEdit` | 先只读匹配，再按下述组内约定处理。E 负责将匹配、冲突拒绝和失败回滚写入后续 ADR，并用测试验证。 |
 | `TreeDecorator` | E，`TreeCommand.execute`、`TextPresenter.tree` | 按约定顺序为每行追加标签，顺序、dirty 语义和祖先传播写入 ADR。标签状态封装在实例中，修改标记还要观察内容和保存点。禁用后 `tree` 原始输出逐字节不变。 |
 
 ### 数据与事务
+
+对一次 `set`，先完成只读匹配，再决定是否写入。组内约定如下。
+
+| 匹配结果 | 处理方式 |
+|---|---|
+| 零命中 | 沿用 Phase 1 属性白名单和原有错误规则。 |
+| 单命中 | 只调用该处理器的 `apply`，在本次候选文档内完成编辑。 |
+| 多命中 | 在任何修改发生前拒绝本次操作，不调用任何 `apply`，不走默认处理。 |
+
+处理器执行失败时，报告错误并丢弃整个候选文档，完整回滚已发生的局部写入。活动文档和 undo、redo 两栈保持不变，不回退到默认处理。
 
 - `NodeInfo` 为只读投影。`id` 是字符串，根为 `null`。`kind` 区分逻辑类型（含 `g` 与 `box`），`displayKind` 用于显示。布尔值 `container` 明示容器身份，空组也是容器。`children` 保持原序，只读递归。根画布不计入容器数。
 - `handles(target, attr)` 对只读 `NodeInfo` 做布尔判断，属性名和传入值均为字符串。`apply(edit, target, attr, value)` 通过 `EditPort` 操作本次候选。`find(id)` 返回节点投影或 `undefined`，`setAllowed(id, attr, value)` 只在同一候选内按白名单写入。拒绝缺失目标和非法值，禁止重新调用顶层 set 或单独提交历史。一次成功 set 只生成一个 undo 单元，redo 整体恢复。
