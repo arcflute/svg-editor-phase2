@@ -1,6 +1,7 @@
 import type { ShapeDescription } from '../domain/ShapeDescription.js';
 
 export interface TreeNodeView {
+  readonly container: boolean;
   readonly shape: ShapeDescription;
   readonly children: readonly TreeNodeView[];
 }

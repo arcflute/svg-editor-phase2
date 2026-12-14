@@ -1,21 +1,23 @@
 import type { ShapeDescription } from '../domain/ShapeDescription.js';
 import type { ShowView, TreeNodeView, TreeView } from './DocumentView.js';
 
+type Suffixes = ReadonlyMap<string | null, string>;
+
 /** Formats presentation values, never dispatches on shape types or modifies a model. */
 export class TextPresenter {
   public attribute(name: string, value: string | number): string {
     return this.fields({ [name]: value });
   }
 
-  public tree(view: TreeView): readonly string[] {
+  public tree(view: TreeView, suffixes: Suffixes = new Map()): readonly string[] {
     const lines: string[] = [];
     if (view.canvas !== null) {
-      lines.push(`svg (${view.canvas.width}x${view.canvas.height})`);
-      this.children(view.nodes, '', lines);
+      lines.push(`svg (${view.canvas.width}x${view.canvas.height})` + (suffixes.get(null) ?? ''));
+      this.children(view.nodes, '', lines, suffixes);
     } else {
       for (const node of view.nodes) {
-        lines.push(this.summary(node.shape));
-        this.children(node.children, '', lines);
+        lines.push(this.summary(node.shape, suffixes));
+        this.children(node.children, '', lines, suffixes);
       }
     }
     return Object.freeze(lines);
@@ -32,15 +34,15 @@ export class TextPresenter {
     return Object.freeze(lines);
   }
 
-  private children(nodes: readonly TreeNodeView[], prefix: string, lines: string[]): void {
+  private children(nodes: readonly TreeNodeView[], prefix: string, lines: string[], suffixes: Suffixes): void {
     nodes.forEach((node, index) => {
       const last = index === nodes.length - 1;
-      lines.push(`${prefix}${last ? '└── ' : '├── '}${this.summary(node.shape)}`);
-      this.children(node.children, `${prefix}${last ? '    ' : '│   '}`, lines);
+      lines.push(`${prefix}${last ? '└── ' : '├── '}${this.summary(node.shape, suffixes)}`);
+      this.children(node.children, `${prefix}${last ? '    ' : '│   '}`, lines, suffixes);
     });
   }
 
-  private summary(shape: ShapeDescription): string {
+  private summary(shape: ShapeDescription, suffixes: Suffixes): string {
     const geometry = shape.geometry;
     const pieces = [this.fields(geometry.fields ?? {})];
     if (geometry.points !== undefined && geometry.points.length > 0) {
@@ -49,7 +51,8 @@ export class TextPresenter {
     if (geometry.text !== undefined) pieces.push(JSON.stringify(geometry.text));
     pieces.push(this.fields(shape.style));
     const detail = pieces.filter(piece => piece.length > 0).join(' ');
-    return `${shape.type}#${shape.id}${detail.length > 0 ? `  ${detail}` : ''}`;
+    const summary = `${shape.type}#${shape.id}${detail.length > 0 ? `  ${detail}` : ''}`;
+    return summary + (suffixes.get(shape.id) ?? '');
   }
 
   private fields(fields: Readonly<Record<string, string | number>>): string {
