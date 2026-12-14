@@ -1,6 +1,6 @@
 # E 组交接记录
 
-**当前进度**　LWJLYQ · [E01 #3](https://github.com/arcflute/svg-editor-phase2/pull/3) 和 [E02 #4](https://github.com/arcflute/svg-editor-phase2/pull/4) 均已通过本人验收，等待合入。E03 已完成实现和本地验证，PR 待创建，人工验收待本人确认。E04 尚未开始。
+**当前进度**　LWJLYQ · [E01 #3](https://github.com/arcflute/svg-editor-phase2/pull/3) 和 [E02 #4](https://github.com/arcflute/svg-editor-phase2/pull/4) 均已通过本人验收，等待合入。E03 已完成实现和本地验证，[草稿 PR #6](https://github.com/arcflute/svg-editor-phase2/pull/6) 已创建，人工验收待本人确认。E04 尚未开始。
 
 ## E01 · set 的属性处理器匹配与冲突拒绝
 
@@ -109,8 +109,8 @@ macOS arm64，Node.js 22.24.0，npm 10.9.9。复用已安装依赖。
 | 基线与依赖 | 统一起点 `1cdd4c231d9ecf05c8f7e09989fc2a2ddbfc0558`，沿用 E02 的累计交接，父提交 `97f3a91a905ed9a5ea3e34ef672eb5938693ddbe`。 |
 | 实现、测试与演示 | [`f6114ba5e1babd7035862aeb761d0f17bd8ce50b`](https://github.com/arcflute/svg-editor-phase2/commit/f6114ba5e1babd7035862aeb761d0f17bd8ce50b) |
 | 上一 PR 与最早时间 | [E02 #4](https://github.com/arcflute/svg-editor-phase2/pull/4) 创建于 2026-12-14 21:54:49，本次最早 2026-12-14 22:14:49。均为北京时间（UTC+8）。 |
-| 本次 PR 与创建时间 | 待回填。 |
-| 下次最早新建 PR | 待本次创建后按两库记录回填。 |
+| 本次 PR 与创建时间 | [E03 #6](https://github.com/arcflute/svg-editor-phase2/pull/6) · 2026-12-14 23:03:46，与 #4 相隔 1 小时 8 分 57 秒。已核实来源、临时目标和 9 个变更文件含本交接。GitHub 创建时未返回检查项。 |
+| 下次最早新建 PR | 2026-12-14 23:23:46，创建前须复查两库。 |
 | 修改文件 | `src/application/` 下的 `TreeDecorator.ts`、`TreeDecorators.ts`、`TreeCommand.ts`、`EditorSession.ts`、`DocumentView.ts`、`TextPresenter.ts`，以及 `tests/p2/E/TreeDecorator.test.ts`、`tests/p2/E/demo-tree.ts` 和本交接。 |
 
 ### 调用与契约
