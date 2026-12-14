@@ -1,5 +1,9 @@
 # A 组长交接
 
+**当前状态**　A03-R1 已修复宿主观察 Promise 时引入的未处理拒绝，本机复现及回归通过。沿用 [PR #5](https://github.com/arcflute/svg-editor-phase2/pull/5)，组长本人验收和 ChatGPT 对修订后 head 的独立复审均待确认。未合并，未开始 A04。
+
+## A03 初次提交时的记录
+
 **当前状态**　A03 共享插件激活与清单校验已实现，独立测试、回归及两轮自审完成。[PR #5](https://github.com/arcflute/svg-editor-phase2/pull/5) 已创建，目标为 `develop`。A03 本人验收及 ChatGPT 独立审核待确认，未开始 A04。
 
 ## A02 提交时的记录
@@ -235,3 +239,40 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | 
 2. **复用、诊断与类型。** 复现 Unicode 行分隔符使 JSON 诊断跨行，改为转义后验证单行。补测捕获重名后返回拒绝的 Promise，保留重名诊断。上述三个失败反例修正后全部通过。TypeScript 内存编译接受有无 options 两种调用，拒绝守卫缺失、守卫错配、错误实现及四种上下文越权，共 7 个负例，未计入 Vitest。生产模块只依赖 Node、注册表与宿主内代码。
 3. **待联调。** 由 A 后续绑定 C 的命令、D 的图形、E 的属性和装饰器端口及守卫，登记时验证实现，不能保证其后行为不变。原子性仅覆盖注册记录，不撤销插件外部副作用。未接入真实插件、组合根、配置解析或模块加载。下一步须另获授权。
 4. **A03 待组长本人验收和 ChatGPT 独立审核。** 请复现上述 A03 独立测试并核对 P/Q/R、吞错及 Promise 用例。A02 本人验收仅适用于 A02。
+
+## A03-R1 观察 Promise 时丢弃兑现值（2026-12-14）
+
+arcflute（A）沿用 [PR #5](https://github.com/arcflute/svg-editor-phase2/pull/5)，`p2/A/03-plugin-activation` → `develop`。创建时间仍为 2026-12-14 22:04:14（北京时间）。原父基线为 `3e8f53a153d7936f9ad84c402b799c214aa0ed45`，本轮从已审 head `3751cacb474a853c62402bc83e9779ce476ee932` 追加[修复及测试提交 `bb95511e3eb9220008d5be7accfd452443d90745`](https://github.com/arcflute/svg-editor-phase2/commit/bb95511e3eb9220008d5be7accfd452443d90745)，随后仅补记本交接。
+
+### 独立复核与修订依据
+
+据组长转达，ChatGPT 在原 head 的 Linux x64、Node.js 22.24.0、npm 10.9.9 环境复核 426 项测试，并独立验证 128 组 P/Q/R 回滚，均通过。另发现 Q 已回滚、R 已成功注册后，宿主观察链仍可能使 Node 进程退出。128 组结果仅来自该次独立复核。
+
+[PluginHost.ts](../../../src/host/PluginHost.ts) 的 `asynchronous()` 曾省略成功回调。若插件在原生 Promise 兑现后给兑现值加上 `then`，派生 Promise 会再次解析该值。调用新增的 `then` 时抛错会使宿主产生未处理拒绝。现用原生 `Promise.prototype.then.call`，成功和失败回调均返回 `undefined`。保留同步拒绝异步返回、首次重名优先、整批回滚和迟到写入拒绝。
+
+[PluginHost.test.ts](../../../tests/host/PluginHost.test.ts) 新增一例，用不抛错的 getter 计数，等到下一轮事件循环再断言读取次数为 0，且 R 仍持有原实例。[ADR-01](ADR-01-manifest-validation.md) 补充支持边界。仅处理宿主自己派生的观察链，不调用自定义 thenable 的 then，不提供进程隔离。若插件篡改 `constructor`、`Symbol.species` 导致观察无法挂接，或通过代理隐藏拒绝的 Promise，不保证处理该插件的拒绝。
+
+### Codex 在 MacBook 上的复现与复验
+
+macOS 26.6，darwin arm64，Node.js v22.24.0，npm 10.9.9。原 head 上运行 `npm ci` 安装 44 个包，锁文件未变。修复前后均先执行 `npm run build`，再分别以 `node --unhandled-rejections=strict --input-type=module` 和 `node --input-type=module` 启动独立进程。Q 暂存 tmp，返回用空对象兑现的 Promise，在兑现后给对象添加会抛错的 then。验证 Q 失败、tmp 回滚，R 可复用同名，再等到下一轮检查调用次数。测试未设置全局异常监听器。
+
+| 检查 | 修复前 | 修复后 |
+|---|---|---|
+| getter 单例 | 期望 0、实际 1，退出 1 | 读取 0 次，R 实例保持，退出 0 |
+| 严格模式子进程 | 打印 `Q rolled back, R registered`，stderr 报 `Error: late then invoked`，退出 1 | 依次打印 `Q rolled back, R registered` 和 `next turn OK`，stderr 0 字节，退出 0 |
+| 默认模式子进程 | 同样在 R 注册后报 `Error: late then invoked`，退出 1 | 同样到达 `next turn OK`，stderr 0 字节，退出 0 |
+
+```sh
+npm test -- tests/host/PluginHost.test.ts -t 'does not inspect the fulfillment value of an unsupported native Promise again' --reporter=verbose
+NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/host/PluginHost.test.ts --reporter=verbose
+npm run typecheck
+npm test -- tests/registry/PluginRegistry.test.ts
+npm test
+npm run build
+git diff --check
+printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | node dist/bootstrap/main.js
+```
+
+- 新增单例 1/1，严格模式宿主 22/22，注册表 12/12，全量 23 个文件 427/427。类型检查、构建和差异检查均通过。
+- 构建后 CLI 退出 0，stderr 0 字节，三次树正文 49、0、49 字节，首尾一致。stdout SHA-256 为 `011c30b29639e33b95c564f3b830f7a3a237c545b5161d600c62a1d1f99ae334`。
+- **组长本人验收与 ChatGPT 对新 head 的独立复审均待确认。** 请在修订版本核对新增单例及严格模式宿主测试。
