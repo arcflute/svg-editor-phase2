@@ -1,6 +1,6 @@
 # E 组交接记录
 
-**当前进度**　LWJLYQ · E01、E02、[E03 #6](https://github.com/arcflute/svg-editor-phase2/pull/6) 已通过本人验收。E04 保存基准及状态通知已通过本地验证，PR 待创建，人工验收待本人确认。E05 尚未开始。
+**当前进度**　LWJLYQ · E01、E02、[E03 #6](https://github.com/arcflute/svg-editor-phase2/pull/6) 已通过本人验收。E04 保存基准及状态通知已通过本地验证，[草稿 PR #7](https://github.com/arcflute/svg-editor-phase2/pull/7) 已创建，人工验收待本人确认。E05 尚未开始。
 
 ## E01 · set 的属性处理器匹配与冲突拒绝
 
@@ -179,8 +179,8 @@ INPUT
 | 基线与依赖 | 统一起点 `1cdd4c231d9ecf05c8f7e09989fc2a2ddbfc0558`，沿用 E03 的树视图、标签接口及累计交接，父提交 `8ed764493034635289f2b978eb70c297c6d85929`。 |
 | 实现、测试与演示 | [`b7d10e75f9c5e9d8190376df566820a7b3519618`](https://github.com/arcflute/svg-editor-phase2/commit/b7d10e75f9c5e9d8190376df566820a7b3519618) |
 | 上一 PR 与最早时间 | [E03 #6](https://github.com/arcflute/svg-editor-phase2/pull/6) 创建于 2026-12-14 23:03:46，本次最早 2026-12-14 23:23:46。以下均为北京时间（UTC+8）。 |
-| 本次 PR 与创建时间 | 待回填。 |
-| 下次最早新建 PR | 待本次创建后按两库记录回填。 |
+| 本次 PR 与创建时间 | [E04 #7](https://github.com/arcflute/svg-editor-phase2/pull/7) · 2026-12-15 00:35:20，与 #6 相隔 1 小时 31 分 34 秒。已核实来源、临时目标及 6 个变更文件含本交接。GitHub 创建时未返回检查项。 |
+| 下次最早新建 PR | 2026-12-15 00:55:20，新建前须复查两库。 |
 | 修改文件 | `src/application/EditorSession.ts`、`src/application/DocumentStateObserver.ts`、`src/application/TreeDecorator.ts`、`tests/p2/E/DocumentState.test.ts`、`tests/p2/E/demo-state.ts` 和本交接。 |
 
 ### 提交顺序与基准
