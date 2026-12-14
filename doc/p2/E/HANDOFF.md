@@ -1,6 +1,6 @@
 # E 组交接记录
 
-**当前进度**　LWJLYQ · E01 已完成实现及本地检查，PR 待创建。本人复现和 AI 建议核查待确认。下一步为本人验收，确认后再开始 E02。
+**当前进度**　LWJLYQ · E01 已完成实现及本地检查，[PR #3](https://github.com/arcflute/svg-editor-phase2/pull/3) 已创建，等待评审。本人复现和 AI 建议核查待确认。下一步为本人验收，确认后再开始 E02。
 
 ## E01 · set 的属性处理器匹配与冲突拒绝
 
@@ -10,7 +10,8 @@
 | 基线与依赖 | [A01 #1](https://github.com/arcflute/svg-editor-phase2/pull/1) 已合入，起点 `1cdd4c231d9ecf05c8f7e09989fc2a2ddbfc0558`，已核实原始 final 标签、祖先关系和 develop 第一父链。无待合入的前置 PR。 |
 | 实现及测试 | [`41305dc`](https://github.com/arcflute/svg-editor-phase2/commit/41305dcdac742637ad69ebf5969eed57f2442c90) · `41305dcdac742637ad69ebf5969eed57f2442c90` |
 | 上一 PR 与最早时间 | 已分页查两个项目仓库的全部状态，LWJLYQ 无此前 PR，首次可直接创建。所有时间均为北京时间（UTC+8）。 |
-| 本次 PR 与创建时间 | 待回填 |
+| 本次 PR 与创建时间 | [PR #3](https://github.com/arcflute/svg-editor-phase2/pull/3) · 2026-12-14 21:28:19。已核实目标 develop、来源分支及 7 个变更文件含本交接。创建后 GitHub 未返回检查项。 |
+| 下次最早新建 PR | 2026-12-14 21:48:19，创建前须再查两库记录并等待本人确认 E01。 |
 | 修改文件 | `src/application/` 下的 `SetCommand.ts`、`AttributeHandlers.ts`、`AttributeHandler.ts`、`EditPort.ts`、`NodeInfo.ts`，另有 `tests/p2/E/AttributeHandler.test.ts` 和本文件。 |
 
 ### 行为与接入
