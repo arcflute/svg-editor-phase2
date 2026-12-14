@@ -1,6 +1,6 @@
 # E 组交接记录
 
-**当前进度**　LWJLYQ · E01 本人验收通过。[PR #3](https://github.com/arcflute/svg-editor-phase2/pull/3) 待合入。E02 已完成实现、事务 ADR 和本地验证，PR 待创建，人工验收待本人确认。E03 尚未开始。
+**当前进度**　LWJLYQ · E01 本人验收通过。[PR #3](https://github.com/arcflute/svg-editor-phase2/pull/3) 待合入。E02 已完成实现、事务 ADR 和本地验证，[草稿 PR #4](https://github.com/arcflute/svg-editor-phase2/pull/4) 已创建，人工验收待本人确认。E03 尚未开始。
 
 ## E01 · set 的属性处理器匹配与冲突拒绝
 
@@ -69,8 +69,8 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' 'set r1 width 1e2' 'set r1 
 | 基线与依赖 | 统一起点 `1cdd4c231d9ecf05c8f7e09989fc2a2ddbfc0558`，父分支 E01 已验收提交 `e588a5ae017b112eef0dc7446a06aceb3478fd91`。 |
 | 实现及测试 | [`a744f4ccaf5127a592e80142ce9c2d5c622ace65`](https://github.com/arcflute/svg-editor-phase2/commit/a744f4ccaf5127a592e80142ce9c2d5c622ace65) |
 | 上一 PR 与最早时间 | [E01 #3](https://github.com/arcflute/svg-editor-phase2/pull/3) 创建于 2026-12-14 21:28:19，本次最早 2026-12-14 21:48:19。以下均为北京时间（UTC+8）。 |
-| 本次 PR 与创建时间 | 待回填。 |
-| 下次最早新建 PR | 待本次创建后按两库记录回填。 |
+| 本次 PR 与创建时间 | [E02 #4](https://github.com/arcflute/svg-editor-phase2/pull/4) · 2026-12-14 21:54:49，与 #3 相隔 26 分 30 秒。已核实来源、临时目标及 5 个变更文件含本交接。GitHub 创建时未返回检查项。 |
+| 下次最早新建 PR | 2026-12-14 22:14:49，新建前须复查两库。 |
 | 修改文件 | `src/application/AttributeHandlers.ts`、`src/application/EditPort.ts`、`tests/p2/E/AttributeTransaction.test.ts`、[事务 ADR](ADR-01-attribute-transaction.md) 和本交接。 |
 
 ### 契约与集成顺序
