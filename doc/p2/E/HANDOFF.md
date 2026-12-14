@@ -1,6 +1,6 @@
 # E 组交接记录
 
-**当前进度**　LWJLYQ · E01 本人验收通过。[PR #3](https://github.com/arcflute/svg-editor-phase2/pull/3) 待合入。E02 已完成实现、事务 ADR 和本地验证，[草稿 PR #4](https://github.com/arcflute/svg-editor-phase2/pull/4) 已创建，成员本人验收通过。下一步为 E03 通用树后缀。
+**当前进度**　LWJLYQ · [E01 #3](https://github.com/arcflute/svg-editor-phase2/pull/3) 和 [E02 #4](https://github.com/arcflute/svg-editor-phase2/pull/4) 均已通过本人验收，等待合入。E03 已完成实现和本地验证，PR 待创建，人工验收待本人确认。E04 尚未开始。
 
 ## E01 · set 的属性处理器匹配与冲突拒绝
 
@@ -99,3 +99,73 @@ macOS arm64，Node.js 22.24.0，npm 10.9.9。复用已安装依赖。
 **AI 建议与复核**　原有候选机制可处理直接抛错，初测发现处理器捕获第二次非法写入后仍可正常返回。保留会话和历史的原有提交边界，在端口记住首次失败。复验确认合法重试也无法提交部分更改，原 redo 仍可执行，下条独立命令可成功。
 
 **本人验收（LWJLYQ）**　E02 的 4 项测试全部通过，CLI 行为符合预期。本人认可原子提交和失败回滚设计。
+
+## E03 · 通用树行标签
+
+| 项目 | 记录 |
+|---|---|
+| 成员及范围 | LWJLYQ · E · Phase 2 §2、§5 的 TreeDecorator 调用与无标签兼容性。 |
+| 分支与目标 | `p2/E/03-tree-decorator` → `p2/E/02-transaction`，最终目标 `develop`。 |
+| 基线与依赖 | 统一起点 `1cdd4c231d9ecf05c8f7e09989fc2a2ddbfc0558`，沿用 E02 的累计交接，父提交 `97f3a91a905ed9a5ea3e34ef672eb5938693ddbe`。 |
+| 实现、测试与演示 | [`f6114ba5e1babd7035862aeb761d0f17bd8ce50b`](https://github.com/arcflute/svg-editor-phase2/commit/f6114ba5e1babd7035862aeb761d0f17bd8ce50b) |
+| 上一 PR 与最早时间 | [E02 #4](https://github.com/arcflute/svg-editor-phase2/pull/4) 创建于 2026-12-14 21:54:49，本次最早 2026-12-14 22:14:49。均为北京时间（UTC+8）。 |
+| 本次 PR 与创建时间 | 待回填。 |
+| 下次最早新建 PR | 待本次创建后按两库记录回填。 |
+| 修改文件 | `src/application/` 下的 `TreeDecorator.ts`、`TreeDecorators.ts`、`TreeCommand.ts`、`EditorSession.ts`、`DocumentView.ts`、`TextPresenter.ts`，以及 `tests/p2/E/TreeDecorator.test.ts`、`tests/p2/E/demo-tree.ts` 和本交接。 |
+
+### 调用与契约
+
+`TreeCommand.execute` 获取当次的只读树。由 `TreeDecorators.suffixes` 为每个可见节点按注册顺序调用一次各实现的 `decorate(node: NodeInfo): string`，再由 `TextPresenter.tree` 和 `summary` 在原行末尾追加结果。接口示例如下。
+
+```ts
+const decorators = new TreeDecorators(registeredDecorators, kindOf);
+const lines = TreeCommand.parse(args, decorators).execute(session);
+```
+
+- 全树从 `id: null` 的 svg 画布开始，画布不计入图形容器。`tree <id>` 仅处理该子树。节点及子节点数组递归冻结。显示名保留原类型，逻辑类型由注入映射提供。空组通过 `Shape.isContainer` 识别。
+- 同步标签去除首尾空白，跳过空标签，每个有效标签前加一个空格。禁用时不调用类型映射，保留原始输出。两个模拟标签互不依赖，调换注册顺序即可调换显示顺序。
+- 非字符串、异步返回、控制字符或换行会触发 `error: tree decorator must return a single-line string`。标签抛错时整次查询失败，由 `CliShell.run` 统一报告，不输出半棵树，不改变文档及历史。
+- A 在 `src/bootstrap/main.ts` 的装配处按 `registry.names('decorators')` 顺序取得已提交实例，传入 D 的逻辑类型映射。C 在默认 tree 命令解析处将上例的 decorators 作为 `TreeCommand.parse` 第二参。基线入口为 `src/application/CommandDispatcher.ts` 构造函数。列表在构建时复制，须在注册结束后构建。
+- 请组长依次合入 #3、#4、E03。每次父项合入后先将相应子 PR 改指 `develop` 并复核差异，随后再考虑清理父分支。勿将子项合回待审父分支。
+
+### 验收与复现
+
+macOS arm64，Node.js 22.24.0，npm 10.9.9。使用已有锁定依赖。
+
+| 检查 | 本地实测 |
+|---|---|
+| `npm test -- tests/p2/E/TreeDecorator.test.ts --reporter=verbose` | 实现前缺少 TreeDecorators 模块，测试无法加载。实现后 12/12 通过。 |
+| `npm run typecheck`、`npm test`、`npm run build` | 均退出 0。24 个测试文件，420/420 通过。 |
+| `node --import tsx tests/p2/E/demo-tree.ts` | 三次组行依次为 `└── g#outer`、`└── g#outer [A] [B]`、`└── g#outer [B] [A]`。画布、中文文本和缩进一致。 |
+| `git diff --check` 与 `git diff --cached --check` | 实现、测试及演示通过。 |
+
+从 `final^{commit}`（`9a797701ca09756ccd634caa7d82cc9ce0ca34cd`）导出源码至临时目录并用相同 TypeScript 编译。将下列输入分别送入两份构建的 `node dist/bootstrap/main.js`，直接比较原始字节。两次退出码均为 0，stdout 的 1782 字节、stderr 的 30 字节分别完全相同。错误流仅有预期的缺失节点错误。
+
+```sh
+node dist/bootstrap/main.js <<'INPUT'
+init
+tree
+create g outer
+create rect r -1 2.5 100 50 #4a90d9 in outer
+create circle c 10 20 3 red in outer
+create ellipse e 10 20 3 4 in outer
+create line l 1 2 3 4 #ffffff in outer
+create g inner in outer
+create text t 10 20 "  空格 中文  " in inner
+create g empty
+tree
+tree outer
+tree inner
+tree t
+tree empty
+tree missing
+undo
+tree
+redo
+tree
+INPUT
+```
+
+**AI 建议与复核**　复核后将图形行的标签拼接统一放入 `summary`，避免子树首行和普通行使用两套格式。除字符串断言外，使用独立构建的 final 对照 CLI，覆盖六图形、空画布、空组、中文空格、整树与子树、错误及撤销重做。
+
+**边界与本人验收**　当前使用模拟标签和类型映射，默认 CLI 未装配真实插件。E04 的保存状态通知、E05/E06 的独立标签及宿主接线待后续完成。请 LWJLYQ 亲自复跑专项测试及演示，核对顺序、无标签输出与单行约束。确认后再开始 E04。
