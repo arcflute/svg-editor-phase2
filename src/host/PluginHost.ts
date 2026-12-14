@@ -20,8 +20,9 @@ function line(text: string): string {
 
 function asynchronous(result: unknown): boolean {
   if (isPromise(result)) {
-    // Observe native rejections even if the instance shadows then or catch.
-    void Promise.prototype.then.call(result, undefined, () => undefined);
+    // Bypass a shadowed then. Consume rejections and drop fulfillment values so
+    // the derived promise cannot read a then property added after fulfillment.
+    void Promise.prototype.then.call(result, () => undefined, () => undefined);
     return true;
   }
   return result !== null && (typeof result === 'object' || typeof result === 'function') &&

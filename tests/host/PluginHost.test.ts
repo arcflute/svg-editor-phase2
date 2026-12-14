@@ -315,6 +315,30 @@ describe('shared plugin activation', () => {
     );
   });
 
+  it('does not inspect the fulfillment value of an unsupported native Promise again', async () => {
+    const { registry, host } = setup();
+    let reads = 0;
+    const plugin = new TestPlugin(ctx => {
+      ctx.register('commands', 'temp', new TestCommand());
+      const payload = {};
+      const promise = Promise.resolve(payload);
+      Object.defineProperty(payload, 'then', {
+        get() { reads++; return undefined; },
+      });
+      return promise;
+    });
+    expect(host.activate('Q', plugin, { commands: ['temp'] })).toBe(
+      'error: plugin failed to activate: Q (asynchronous activation is not supported)',
+    );
+    expect(registry.names('commands')).toEqual([]);
+    const next = new TestCommand();
+    const retry = new TestPlugin(ctx => ctx.register('commands', 'temp', next));
+    expect(host.activate('R', retry, { commands: ['temp'] })).toBeUndefined();
+    await new Promise<void>(resolve => setImmediate(resolve));
+    expect(reads).toBe(0);
+    expect(registry.get('commands', 'temp')).toBe(next);
+  });
+
   it('rejects resolved and rejected promises and prevents writes after await', async () => {
     const { registry, host } = setup();
     const expected = 'error: plugin failed to activate: Q (asynchronous activation is not supported)';
