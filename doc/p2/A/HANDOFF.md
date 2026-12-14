@@ -1,6 +1,6 @@
 # A 组长交接
 
-**当前状态**　A02 公共注册表与四类暂存已实现，独立测试、全量回归和两轮自审通过。PR 待创建并回填。A02 待组长本人确认和 ChatGPT 独立审核，未开始 A03。
+**当前状态**　A02 公共注册表与四类暂存已实现，独立测试、全量回归和两轮自审通过。[PR #2](https://github.com/arcflute/svg-editor-phase2/pull/2) 已创建，目标为 `develop`。A02 待组长本人确认和 ChatGPT 独立审核，未开始 A03。
 
 ## A01-R1 提交时的记录
 
@@ -100,7 +100,9 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | 
 | 实现及测试提交 | [`7fb75b9c8d8951cdfa7d2715680c47e887283b17`](https://github.com/arcflute/svg-editor-phase2/commit/7fb75b9c8d8951cdfa7d2715680c47e887283b17) |
 | 依赖与顺序 | A01 已合入，A02 无待合父 PR。由组长审核后决定合入，A03 另行授权。 |
 | 上一 PR 与计时 | 分页检查两个小组仓库本人全部状态。上一项 [#1](https://github.com/arcflute/svg-editor-phase2/pull/1) 创建于 2026-12-14 20:23:49，本次最早 20:43:49（北京时间，间隔 1200 秒）。 |
-| 本次 PR 与北京时间 | 待创建后回填 |
+| 本次 PR 与北京时间 | [#2](https://github.com/arcflute/svg-editor-phase2/pull/2) · 2026-12-14 21:09:23（UTC+8），GitHub `created_at` 为 `2026-12-14T13:09:23Z` |
+| 下次最早北京时间 | 2026-12-14 21:29:23（UTC+8），新建前须再查本人跨两库最新记录。 |
+| 创建后回读 | OPEN，`develop` ← `p2/A/02-plugin-registry`，创建时 head 为 `2e23828264d891925b3806ceda3331fe257856ad`。9 个文件的 Git 对象 ID 和交接内容与本地一致。GitHub 返回 0 个检查任务、0 条提交状态，未提供 CI 通过证据。本次回填提交仅更新本文件。 |
 
 ### 接口与边界
 
