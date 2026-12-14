@@ -1,6 +1,6 @@
 # E 组交接记录
 
-**当前进度**　LWJLYQ · [E01 #3](https://github.com/arcflute/svg-editor-phase2/pull/3) 和 [E02 #4](https://github.com/arcflute/svg-editor-phase2/pull/4) 均已通过本人验收，等待合入。E03 已完成实现和本地验证，[草稿 PR #6](https://github.com/arcflute/svg-editor-phase2/pull/6) 已创建，人工验收待本人确认。E04 尚未开始。
+**当前进度**　LWJLYQ · [E01 #3](https://github.com/arcflute/svg-editor-phase2/pull/3) 和 [E02 #4](https://github.com/arcflute/svg-editor-phase2/pull/4) 均已通过本人验收，等待合入。E03 已完成实现和本地验证，[草稿 PR #6](https://github.com/arcflute/svg-editor-phase2/pull/6) 已创建，成员本人验收通过。下一步为 E04 保存基准和状态通知。
 
 ## E01 · set 的属性处理器匹配与冲突拒绝
 
@@ -168,4 +168,4 @@ INPUT
 
 **AI 建议与复核**　复核后将图形行的标签拼接统一放入 `summary`，避免子树首行和普通行使用两套格式。除字符串断言外，使用独立构建的 final 对照 CLI，覆盖六图形、空画布、空组、中文空格、整树与子树、错误及撤销重做。
 
-**边界与本人验收**　当前使用模拟标签和类型映射，默认 CLI 未装配真实插件。E04 的保存状态通知、E05/E06 的独立标签及宿主接线待后续完成。请 LWJLYQ 亲自复跑专项测试及演示，核对顺序、无标签输出与单行约束。确认后再开始 E04。
+**边界与本人验收**　当前使用模拟标签和类型映射，默认 CLI 未装配真实插件。E04 的保存状态通知、E05/E06 的独立标签及宿主接线待后续完成。成员本人已确认 E03 的 12 项测试全部通过，标签演示符合预期，认可按注册顺序拼接的设计。
