@@ -1,5 +1,9 @@
 # A 组长交接
 
+**当前状态**　A02 公共注册表与四类暂存已实现，独立测试、全量回归和两轮自审通过。[PR #2](https://github.com/arcflute/svg-editor-phase2/pull/2) 已创建，目标为 `develop`。A02 待组长本人确认和 ChatGPT 独立审核，未开始 A03。
+
+## A01-R1 提交时的记录
+
 **当前状态**　A01-R1 已完成四项修订和本地复验。组长已反馈 CLI 验收通过，待 ChatGPT 最终审核。详见文末 A01-R1 记录。
 
 ## A01 初次提交时的记录
@@ -79,3 +83,83 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | 
 - `git diff --check`、`npm run typecheck`、`npm test`、`npm run build` 均退出 0。Vitest 21 个文件、393 项通过，0 项失败。另用构建后的真实 CLI 复验三次树输出，字节断言通过，stderr 为空，退出 0。
 
 待 ChatGPT 最终审核。合入及公布基线由组长另行决定。
+
+## A01 合并结果与统一起点
+
+组长已合并 [PR #1](https://github.com/arcflute/svg-editor-phase2/pull/1)，并反馈 ChatGPT 复核通过。Codex 在 A02 开工时复查 GitHub 与本地对象，PR 状态为 MERGED，目标为 `develop`，合并时间为 2026-12-14 20:51:54（北京时间）。
+
+- 统一起点和本次获取的 `origin/develop` 均为 `1cdd4c231d9ecf05c8f7e09989fc2a2ddbfc0558`，在第一父提交链上。
+- 第一父提交为 `9a797701ca09756ccd634caa7d82cc9ce0ca34cd`，第二父提交为 `628d3902e34a5f6c42f3a2977038b560c9c1ed0b`，树为 `2083db625188de36dc501254f47942355c1cbf69`。原始 `final` 标签对象未变，解析提交仍为第一父提交。
+
+## A02 公共注册表与四类暂存
+
+| 项目 | 记录 |
+|---|---|
+| 成员与分支 | arcflute（A），`p2/A/02-plugin-registry` → `develop` |
+| 真实父基线 | `1cdd4c231d9ecf05c8f7e09989fc2a2ddbfc0558`，从已核实的 `origin/develop` 新建分支 |
+| 实现及测试提交 | [`7fb75b9c8d8951cdfa7d2715680c47e887283b17`](https://github.com/arcflute/svg-editor-phase2/commit/7fb75b9c8d8951cdfa7d2715680c47e887283b17) |
+| 依赖与顺序 | A01 已合入，A02 无待合父 PR。由组长审核后决定合入，A03 另行授权。 |
+| 上一 PR 与计时 | 分页检查两个小组仓库本人全部状态。上一项 [#1](https://github.com/arcflute/svg-editor-phase2/pull/1) 创建于 2026-12-14 20:23:49，本次最早 20:43:49（北京时间，间隔 1200 秒）。 |
+| 本次 PR 与北京时间 | [#2](https://github.com/arcflute/svg-editor-phase2/pull/2) · 2026-12-14 21:09:23（UTC+8），GitHub `created_at` 为 `2026-12-14T13:09:23Z` |
+| 下次最早北京时间 | 2026-12-14 21:29:23（UTC+8），新建前须再查本人跨两库最新记录。 |
+| 创建后回读 | OPEN，`develop` ← `p2/A/02-plugin-registry`，创建时 head 为 `2e23828264d891925b3806ceda3331fe257856ad`。9 个文件的 Git 对象 ID 和交接内容与本地一致。GitHub 返回 0 个检查任务、0 条提交状态，未提供 CI 通过证据。本次回填提交仅更新本文件。 |
+
+### 接口与边界
+
+- [Registration.ts](../../../src/registry/Registration.ts) 定义 `Category` 和 `Registration<T>`，`T` 将 shapes、commands、attributes、decorators 映射到各自的实现类型。插件只拿冻结的 `context`，唯一方法为 `register(category, name, implementation)`。
+- [PluginRegistry.ts](../../../src/registry/PluginRegistry.ts) 中，`begin()` 为一个插件创建一个独立的 `RegistrationStage<T>`。宿主用 `stage.names(category)` 读取本轮名称，选择 `commit()` 或 `discard()`。结束后拒绝迟到写入和重复提交。失败后可安全调用 `discard()` 清理，不撤销已提交记录。
+- `registry.get(category, name)` 返回已提交实例或 `undefined`。两种 `names(category)` 均返回冻结快照。正式名称按提交顺序排列，同一批同类按注册顺序排列。保留实例身份，原子性限于注册记录，不回滚插件对象自身的副作用。
+- 同类同名时抛 [DuplicateRegistrationError](../../../src/registry/DuplicateRegistrationError.ts)。消息体为 `duplicate registration: <category>/<name>`，宿主输出时只加一次前缀，例如 `error: duplicate registration: commands/draw`。捕获异常不能恢复本轮提交资格。并存会话在提交时重新检查当前正式表，四类候选表全部成功后才整体替换。
+- 其余变更是下述测试、四个测试替身及本交接 `doc/p2/A/HANDOFF.md`。未修改插件、启动入口、业务代码、依赖、锁文件或构建配置。
+
+下例沿用测试文件中的 `Extensions` 和 `TestCommand`。仅将 `stage.context` 交给注册方。
+
+```ts
+const registry = new PluginRegistry<Extensions>();
+const stage = registry.begin();
+const command = new TestCommand();
+stage.context.register('commands', 'draw', command);
+stage.names('commands');            // ['draw']
+registry.get('commands', 'draw');   // undefined
+stage.commit();
+registry.get('commands', 'draw');   // command
+```
+
+### Codex 独立测试与回归（2026-12-14）
+
+[PluginRegistry.test.ts](../../../tests/registry/PluginRegistry.test.ts) 使用 `tests/registry/fixtures/` 中的 `TestShape.ts`、`TestCommand.ts`、`TestAttribute.ts`、`TestDecorator.ts`。仅验证注册原语。以下为最终运行的 12 项断言摘要。
+
+| 用例 | 实际断言 | 结果 |
+|---|---|---|
+| 1 四类同名 | 各类暂存可查，正式查询为空。一次提交返回各自原实例，类型与类别对应 | 通过 |
+| 2 整体丢弃 | 丢弃后四类新项均查不到，旧实例仍在 | 通过 |
+| 3 本轮重复 | 暂存四类后再次登记 commands/draw，捕获异常后仍不能提交或追加，四类正式名称均为空 | 通过 |
+| 4 正式重名 | attributes/color 保留原实例，诊断精确且只有一个前缀，本轮图形丢弃，后续新会话可再注册 | 通过 |
+| 5 诊断隔离 | 改写捕获的错误消息后，宿主提交仍收到原始 shapes/s 诊断 | 通过 |
+| 6 非法输入 | 数组类别、继承属性名、数字名称、空实现都使本轮失效，先前暂存不泄漏 | 通过 |
+| 7 实例隔离 | 两个注册表可独立使用同一键，各自返回不同实例 | 通过 |
+| 8 顺序与快照 | 同类顺序为 z、a、m，两种快照拒绝改写且不随新增项变化 | 通过 |
+| 9、10 结束上下文 | 分别提交、丢弃后，脱离上下文保存的 register、暂存读取、再次提交均失败。只有提交保留原项 | 2 项通过 |
+| 11 并存冲突 | 最后一类 decorators/d 被另一会话先提交，前三类无部分写入，保留胜方实例，拒绝再次写入 | 通过 |
+| 12 并存无冲突 | 逆序提交时两项都保留，名称按实际提交顺序返回 | 通过 |
+
+macOS 26.6，darwin arm64，Node.js v22.24.0，npm 10.9.9，Vitest 5.0.5。根目录复现命令如下。
+
+```sh
+npm ci
+npm test -- tests/registry/PluginRegistry.test.ts --reporter=verbose
+npm run typecheck
+npm test
+npm run build
+printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | node dist/bootstrap/main.js
+```
+
+- `npm ci` 退出 0，安装 44 个包，锁文件未变。第一版独立 10/10，全量 22 个文件 403 项通过。自审补充的两个反例修正前均失败，修正后独立 12/12，全量 22 个文件 405 项通过，比 A01 多 1 个测试文件、12 项。类型检查、构建和 `git diff --check` 通过。
+- 构建后的真实 CLI 退出 0，stderr 为 0 字节。用 `spawnSync` 传入同样输入和 EOF，分离三段树正文，逐字节断言长度为 49、0、49，第一和第三段均为 `└── rect#r1  x=10 y=20 w=100 h=50 fill=red` 加换行。
+
+### 两轮自审、后续接入和人工待核
+
+1. 检查重名、跨类原子性、生命周期和可变状态。实际复现数组类别被隐式转换，以及插件改写捕获的错误后影响宿主。先检查类别为字符串再查自有键，失败时清空暂存并独立重建诊断。两项失败测试和构建后探针均复验通过。
+2. 从 C、D、E 和后续宿主角度检查。注册模块只引用本目录，未引入正式端口或接入启动路径。补充接口注释、四类返回类型和结束后暂存不可读断言。另用 TypeScript 内存编译将现有 Command 与三个替身绑定，合法调用通过。错配实现、未知类别、上下文提交和丢弃、两种快照改写共 6 个反例均被拒绝，未计入 Vitest 项数。
+3. A03 另行实现真实激活、清单集合比较与异常处理。后续由 A 在宿主绑定 C、D、E 的真实端口并校验具体实现，最终在 `src/bootstrap/main.ts` 接线。现有启动路径不使用注册表，尚未验证真实插件、禁用行为、双装配或加载流程。
+4. **待组长本人确认**。请在本分支执行上面的独立测试命令，核对跨类重名和并存冲突用例，复查 AI 的诊断隔离及原子提交方案。A01 本人 CLI 验收仅适用于 A01。A02 待 ChatGPT 独立审核。
