@@ -1,0 +1,87 @@
+import { ArgumentParser } from './ArgumentParser.js';
+import { InputError } from './InputError.js';
+import type { AttributeHandler } from './AttributeHandler.js';
+import type { CommandToken } from './CommandToken.js';
+import type { EditPort } from './EditPort.js';
+import type { NodeInfo } from './NodeInfo.js';
+import type { Shape } from '../domain/Shape.js';
+import type { ShapeDescription } from '../domain/ShapeDescription.js';
+import type { SvgDocument } from '../domain/SvgDocument.js';
+
+/** Resolves one set against a snapshot of the host's registered handlers. */
+export class AttributeHandlers {
+  readonly #handlers: readonly AttributeHandler[];
+
+  public constructor(handlers: readonly AttributeHandler[] = [],
+    private readonly kindOf: (shape: ShapeDescription) => string = shape => shape.type) {
+    this.#handlers = Object.freeze([...handlers]);
+  }
+
+  public set(candidate: SvgDocument, shape: Shape, attr: string, token: CommandToken): string | number {
+    if (this.#handlers.length === 0) return this.setAllowed(shape, attr, token);
+    const target = this.describe(shape);
+    const match = this.match(target, attr);
+    if (!match) return this.setAllowed(shape, attr, token);
+    this.apply(match, candidate, target, attr, token.value);
+    return token.value;
+  }
+
+  private match(target: NodeInfo, attr: string): AttributeHandler | undefined {
+    let match: AttributeHandler | undefined;
+    for (const handler of this.#handlers) {
+      const result = handler.handles(target, attr);
+      this.requireSynchronous(result);
+      if (typeof result !== 'boolean') throw new InputError('attribute handler must return a boolean from handles');
+      if (!result) continue;
+      if (match) throw new InputError(`multiple attribute handlers for ${target.id}.${attr}`);
+      match = handler;
+    }
+    return match;
+  }
+
+  private apply(match: AttributeHandler, candidate: SvgDocument, target: NodeInfo, attr: string, value: string): void {
+    // A handler may retain these functions. Never expose the candidate after apply returns.
+    let current: SvgDocument | undefined = candidate;
+    const document = () => {
+      if (!current) throw new InputError('attribute edit port closed');
+      return current;
+    };
+    const edit: EditPort = {
+      find: id => {
+        const found = document().find(id);
+        return found && this.describe(found);
+      },
+      setAllowed: (id, name, raw) => {
+        this.setAllowed(document().require(id), name, { value: raw, quoted: false });
+      },
+    };
+    try {
+      const result: unknown = match.apply(Object.freeze(edit), target, attr, value);
+      this.requireSynchronous(result);
+    } finally {
+      current = undefined;
+    }
+  }
+
+  // A TypeScript void callback can still be async. It cannot complete a synchronous set.
+  private requireSynchronous(result: unknown): void {
+    if (result && typeof result === 'object' && 'then' in result && typeof result.then === 'function') {
+      void Promise.resolve(result).catch(() => {}); // The command already reports the contract violation.
+      throw new InputError('attribute handlers must be synchronous');
+    }
+  }
+
+  private setAllowed(shape: Shape, attr: string, token: CommandToken): string | number {
+    const value = shape.attributeKind(attr) === 'number'
+      ? ArgumentParser.number(token, attr) : token.value;
+    shape.set(attr, value);
+    return value;
+  }
+
+  private describe(shape: Shape): NodeInfo {
+    return Object.freeze({
+      id: shape.id, kind: this.kindOf(shape.describe()), displayKind: shape.type, container: shape.isContainer,
+      children: Object.freeze(shape.children.map(child => this.describe(child))),
+    });
+  }
+}
