@@ -1,6 +1,6 @@
 # E 组交接记录
 
-**当前进度**　LWJLYQ · E01 本人验收通过。[PR #3](https://github.com/arcflute/svg-editor-phase2/pull/3) 待合入。E02 已完成实现、事务 ADR 和本地验证，[草稿 PR #4](https://github.com/arcflute/svg-editor-phase2/pull/4) 已创建，人工验收待本人确认。E03 尚未开始。
+**当前进度**　LWJLYQ · E01 本人验收通过。[PR #3](https://github.com/arcflute/svg-editor-phase2/pull/3) 待合入。E02 已完成实现、事务 ADR 和本地验证，[草稿 PR #4](https://github.com/arcflute/svg-editor-phase2/pull/4) 已创建，成员本人验收通过。下一步为 E03 通用树后缀。
 
 ## E01 · set 的属性处理器匹配与冲突拒绝
 
@@ -98,4 +98,4 @@ macOS arm64，Node.js 22.24.0，npm 10.9.9。复用已安装依赖。
 
 **AI 建议与复核**　原有候选机制可处理直接抛错，初测发现处理器捕获第二次非法写入后仍可正常返回。保留会话和历史的原有提交边界，在端口记住首次失败。复验确认合法重试也无法提交部分更改，原 redo 仍可执行，下条独立命令可成功。
 
-**本人验收**　待 LWJLYQ 运行上述 4 项测试，核查一次撤销恢复两个子节点、故障后双栈可用，以及捕获端口错误仍整笔失败的约定。确认后再开始 E03 通用树后缀。
+**本人验收（LWJLYQ）**　E02 的 4 项测试全部通过，CLI 行为符合预期。本人认可原子提交和失败回滚设计。
