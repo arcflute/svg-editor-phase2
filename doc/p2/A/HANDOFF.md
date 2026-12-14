@@ -1,5 +1,13 @@
 # A 组长交接
 
+**当前状态**　A03-R1 已修复宿主观察 Promise 时引入的未处理拒绝，本机复现及回归通过。沿用 [PR #5](https://github.com/arcflute/svg-editor-phase2/pull/5)，组长本人验收和 ChatGPT 对修订后 head 的独立复审均待确认。未合并，未开始 A04。
+
+## A03 初次提交时的记录
+
+**当前状态**　A03 共享插件激活与清单校验已实现，独立测试、回归及两轮自审完成。[PR #5](https://github.com/arcflute/svg-editor-phase2/pull/5) 已创建，目标为 `develop`。A03 本人验收及 ChatGPT 独立审核待确认，未开始 A04。
+
+## A02 提交时的记录
+
 **当前状态**　A02 公共注册表与四类暂存已实现，独立测试、全量回归和两轮自审通过。[PR #2](https://github.com/arcflute/svg-editor-phase2/pull/2) 已创建，目标为 `develop`。A02 待组长本人确认和 ChatGPT 独立审核，未开始 A03。
 
 ## A01-R1 提交时的记录
@@ -163,3 +171,108 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | 
 2. 从 C、D、E 和后续宿主角度检查。注册模块只引用本目录，未引入正式端口或接入启动路径。补充接口注释、四类返回类型和结束后暂存不可读断言。另用 TypeScript 内存编译将现有 Command 与三个替身绑定，合法调用通过。错配实现、未知类别、上下文提交和丢弃、两种快照改写共 6 个反例均被拒绝，未计入 Vitest 项数。
 3. A03 另行实现真实激活、清单集合比较与异常处理。后续由 A 在宿主绑定 C、D、E 的真实端口并校验具体实现，最终在 `src/bootstrap/main.ts` 接线。现有启动路径不使用注册表，尚未验证真实插件、禁用行为、双装配或加载流程。
 4. **待组长本人确认**。请在本分支执行上面的独立测试命令，核对跨类重名和并存冲突用例，复查 AI 的诊断隔离及原子提交方案。A01 本人 CLI 验收仅适用于 A01。A02 待 ChatGPT 独立审核。
+
+## A02 验收与合并结果
+
+- **组长本人**于 2026-12-14 21:38:56（北京时间，启动时间）在 MacBook 的 A02 分支运行 `npm test -- tests/registry/PluginRegistry.test.ts --reporter=verbose`，1 个文件 12/12 通过，包括跨类别回滚、并存提交冲突、结束后迟到写入。
+- **ChatGPT 独立复核**通过 A02 实现，审核 head 为 `b93953bf07eafd32ff06c5a99dc9d54090c3b292`。据组长反馈及 [PR #2](https://github.com/arcflute/svg-editor-phase2/pull/2) 验收记录，Linux x64 下独立验证了 405 项测试、类型检查、构建、CLI 字节对照和额外 24 种三会话组合。以上独立复核不计入 GitHub 站内评审或 CI。
+- **Codex 远端核实**。#2 的状态为 MERGED，2026-12-14 21:46:12（北京时间）以普通合并提交 [`3e8f53a153d7936f9ad84c402b799c214aa0ed45`](https://github.com/arcflute/svg-editor-phase2/commit/3e8f53a153d7936f9ad84c402b799c214aa0ed45) 合入 `develop`。第一父为 A01 起点 `1cdd4c231d9ecf05c8f7e09989fc2a2ddbfc0558`，第二父为上述 head。A03 开工时两次合并均在最新 `origin/develop` 第一父链。B–E 的 A01 起点不变。
+
+## A03 共享插件激活与清单校验
+
+| 项目 | 记录 |
+|---|---|
+| 成员与分支 | arcflute（A），`p2/A/03-plugin-activation` → `develop` |
+| 父基线 | `3e8f53a153d7936f9ad84c402b799c214aa0ed45`，从最新 `origin/develop` 创建，A02 合入后没有新增主线提交 |
+| 实现、独立测试与 ADR | [`43a4c05ee92969f882807d41b099ba1101869996`](https://github.com/arcflute/svg-editor-phase2/commit/43a4c05ee92969f882807d41b099ba1101869996) |
+| 依赖与顺序 | A02 已合入，无待合父 PR。待交叉审核，合并及后续步骤另行决定。 |
+| 上一 PR 与计时 | [#2](https://github.com/arcflute/svg-editor-phase2/pull/2) 创建于 2026-12-14 21:09:23（北京时间），加 1200 秒，本次最早 21:29:23。创建前按两库本人全部状态复查。 |
+| 本次 PR 与北京时间 | [#5](https://github.com/arcflute/svg-editor-phase2/pull/5) · 2026-12-14 22:04:14（UTC+8），GitHub `created_at` 为 `2026-12-14T14:04:14Z`。 |
+| 下次最早北京时间 | 2026-12-14 22:24:14（UTC+8）。新建前须再查本人跨两库最新记录。 |
+| 创建后回读 | OPEN，`develop` ← `p2/A/03-plugin-activation`，创建时 head 为 `9a9a651c99f42e0da9aba10b36eabd0b403dc0f0`。6 个文件对象和交接内容与本地一致。检查任务和提交状态均为 0，无 CI 通过证据。回填仅修改本文件。 |
+
+### 文件、接口和调用
+
+- [PluginHost.ts](../../../src/host/PluginHost.ts) 提供 `PluginHost<T>`、`Plugin<T>` 和按类别注入的同步类型守卫 `Validators<T>`。对一个已获得的实例调用 `activate(name, plugin, contributes, options?)`，成功返回 `undefined`，失败返回一条带 `error: ` 的完整诊断。宿主不输出，未来调用端只输出一次。
+- [ContributionManifest.ts](../../../src/host/ContributionManifest.ts) 在调用插件前复制并校验声明，调用结束后仅从 A02 的 `stage.names` 读取本批实际名称。四类独立比较，缺省类别为空，在副本上排序，不改变注册顺序。判定规则和诊断优先级见 [ADR-01](ADR-01-manifest-validation.md)。
+- [PluginHost.test.ts](../../../tests/host/PluginHost.test.ts) 和 [TestPlugin.ts](../../../tests/host/TestPlugin.ts) 复用 A02 四个类替身。另更新本文件 `doc/p2/A/HANDOFF.md`。A02 原语与测试、入口、正式端口、依赖及锁文件均未修改。
+
+下例采用测试中的 `Extensions`、`validators` 与类替身。后续两种入口均可在取得实例后调用同一操作。
+
+```ts
+const registry = new PluginRegistry<Extensions>();
+const host = new PluginHost(registry, validators);
+const plugin = new TestPlugin(ctx => ctx.register('commands', 'draw', new TestCommand()));
+const diagnostic = host.activate('demo', plugin, { commands: ['draw'] }, { value: 4 });
+// diagnostic === undefined，registry.get('commands', 'draw') 返回原实例。
+```
+
+每次激活独占一个 stage。保留插件接收者和 options 引用，插件只拿冻结的 register 上下文。拒绝错误类别、非字符串、空白名、空值、数组和不满足对应行为的实现。登记失败即丢弃本批。同步调用结束立即关闭上下文，返回 Promise 时处理拒绝并拒绝整批。清单、登记或激活失败后可继续调用同一宿主。
+
+### Codex 本地实测（2026-12-14）
+
+MacBook，macOS 26.6，darwin arm64，Node.js v22.24.0，npm 10.9.9，Vitest 5.0.5。在仓库根目录执行以下命令。
+
+```sh
+npm ci
+npm test -- tests/host/PluginHost.test.ts --reporter=verbose
+npm test -- tests/registry/PluginRegistry.test.ts --reporter=verbose
+npm run typecheck
+npm test
+npm run build
+git diff --check
+printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | node dist/bootstrap/main.js
+```
+
+| 检查 | 实际结果 |
+|---|---|
+| 安装与基线 | 安装 44 个包。未改动父基线上实测 22 个文件、405/405 通过。 |
+| 独立测试 | A03 21/21，另以 `NODE_OPTIONS=--unhandled-rejections=strict` 验证通过。A02 12/12 通过。 |
+| 全量与构建 | 23 个文件，426/426 通过，增量 1 个文件、21 项。类型检查、构建、差异检查通过。 |
+| 真实 CLI | 退出 0，stderr 0 字节。三次树正文逐字节断言为 49、0、49，首尾均为相同 r1 矩形。 |
+
+关键反例包括 P 成功，Q 暂存四类后抛错，逐类保留 P 原实例与顺序，R 成功复用 Q 的所有名称。另验证清单错类、缺项、多项、激活中改写原声明、同批重名、与正式记录冲突、提交时竞争、吞掉注册异常、旧上下文、非 Error 和 Promise。三种失败诊断均按完整字符串断言。
+
+### 自审、边界与待确认事项
+
+1. **失败路径与生命周期。** 初版 17 项通过，首次类型检查发现抛错守卫替身缺少类型谓词，补全后通过。追加反例复现异常值本身不可读取时可能误提交，以及原生 Promise 隐藏 then 时漏检。修正为先关闭并丢弃，再安全提取首个诊断。用 Node 原生 Promise 检测和原型方法观察拒绝。构建后探针确认残留名称为空，未处理拒绝计数由 1 降为 0。
+2. **复用、诊断与类型。** 复现 Unicode 行分隔符使 JSON 诊断跨行，改为转义后验证单行。补测捕获重名后返回拒绝的 Promise，保留重名诊断。上述三个失败反例修正后全部通过。TypeScript 内存编译接受有无 options 两种调用，拒绝守卫缺失、守卫错配、错误实现及四种上下文越权，共 7 个负例，未计入 Vitest。生产模块只依赖 Node、注册表与宿主内代码。
+3. **待联调。** 由 A 后续绑定 C 的命令、D 的图形、E 的属性和装饰器端口及守卫，登记时验证实现，不能保证其后行为不变。原子性仅覆盖注册记录，不撤销插件外部副作用。未接入真实插件、组合根、配置解析或模块加载。下一步须另获授权。
+4. **A03 待组长本人验收和 ChatGPT 独立审核。** 请复现上述 A03 独立测试并核对 P/Q/R、吞错及 Promise 用例。A02 本人验收仅适用于 A02。
+
+## A03-R1 观察 Promise 时丢弃兑现值（2026-12-14）
+
+arcflute（A）沿用 [PR #5](https://github.com/arcflute/svg-editor-phase2/pull/5)，`p2/A/03-plugin-activation` → `develop`。创建时间仍为 2026-12-14 22:04:14（北京时间）。原父基线为 `3e8f53a153d7936f9ad84c402b799c214aa0ed45`，本轮从已审 head `3751cacb474a853c62402bc83e9779ce476ee932` 追加[修复及测试提交 `bb95511e3eb9220008d5be7accfd452443d90745`](https://github.com/arcflute/svg-editor-phase2/commit/bb95511e3eb9220008d5be7accfd452443d90745)，随后仅补记本交接。
+
+### 独立复核与修订依据
+
+据组长转达，ChatGPT 在原 head 的 Linux x64、Node.js 22.24.0、npm 10.9.9 环境复核 426 项测试，并独立验证 128 组 P/Q/R 回滚，均通过。另发现 Q 已回滚、R 已成功注册后，宿主观察链仍可能使 Node 进程退出。128 组结果仅来自该次独立复核。
+
+[PluginHost.ts](../../../src/host/PluginHost.ts) 的 `asynchronous()` 曾省略成功回调。若插件在原生 Promise 兑现后给兑现值加上 `then`，派生 Promise 会再次解析该值。调用新增的 `then` 时抛错会使宿主产生未处理拒绝。现用原生 `Promise.prototype.then.call`，成功和失败回调均返回 `undefined`。保留同步拒绝异步返回、首次重名优先、整批回滚和迟到写入拒绝。
+
+[PluginHost.test.ts](../../../tests/host/PluginHost.test.ts) 新增一例，用不抛错的 getter 计数，等到下一轮事件循环再断言读取次数为 0，且 R 仍持有原实例。[ADR-01](ADR-01-manifest-validation.md) 补充支持边界。仅处理宿主自己派生的观察链，不调用自定义 thenable 的 then，不提供进程隔离。若插件篡改 `constructor`、`Symbol.species` 导致观察无法挂接，或通过代理隐藏拒绝的 Promise，不保证处理该插件的拒绝。
+
+### Codex 在 MacBook 上的复现与复验
+
+macOS 26.6，darwin arm64，Node.js v22.24.0，npm 10.9.9。原 head 上运行 `npm ci` 安装 44 个包，锁文件未变。修复前后均先执行 `npm run build`，再分别以 `node --unhandled-rejections=strict --input-type=module` 和 `node --input-type=module` 启动独立进程。Q 暂存 tmp，返回用空对象兑现的 Promise，在兑现后给对象添加会抛错的 then。验证 Q 失败、tmp 回滚，R 可复用同名，再等到下一轮检查调用次数。测试未设置全局异常监听器。
+
+| 检查 | 修复前 | 修复后 |
+|---|---|---|
+| getter 单例 | 期望 0、实际 1，退出 1 | 读取 0 次，R 实例保持，退出 0 |
+| 严格模式子进程 | 打印 `Q rolled back, R registered`，stderr 报 `Error: late then invoked`，退出 1 | 依次打印 `Q rolled back, R registered` 和 `next turn OK`，stderr 0 字节，退出 0 |
+| 默认模式子进程 | 同样在 R 注册后报 `Error: late then invoked`，退出 1 | 同样到达 `next turn OK`，stderr 0 字节，退出 0 |
+
+```sh
+npm test -- tests/host/PluginHost.test.ts -t 'does not inspect the fulfillment value of an unsupported native Promise again' --reporter=verbose
+NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/host/PluginHost.test.ts --reporter=verbose
+npm run typecheck
+npm test -- tests/registry/PluginRegistry.test.ts
+npm test
+npm run build
+git diff --check
+printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | node dist/bootstrap/main.js
+```
+
+- 新增单例 1/1，严格模式宿主 22/22，注册表 12/12，全量 23 个文件 427/427。类型检查、构建和差异检查均通过。
+- 构建后 CLI 退出 0，stderr 0 字节，三次树正文 49、0、49 字节，首尾一致。stdout SHA-256 为 `011c30b29639e33b95c564f3b830f7a3a237c545b5161d600c62a1d1f99ae334`。
+- **组长本人验收与 ChatGPT 对新 head 的独立复审均待确认。** 请在修订版本核对新增单例及严格模式宿主测试。
