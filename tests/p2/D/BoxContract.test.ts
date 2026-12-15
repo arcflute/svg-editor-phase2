@@ -73,6 +73,21 @@ it('saves and reopens boxes through the session as protected Box instances', () 
   expect(session.readTree('n2').nodes[0]!.children[0]!.shape.attributes).toMatchObject({ x: 520, y: 200 });
 });
 
+it('scales a box and its derived parts as one undoable composite', () => {
+  const { run, session } = boxEditorWithStore();
+  run('init 800 600');
+  run('create box n1 120 100 160 60 "开始"');
+  run('scale n1 2');
+  let n1 = session.readTree('n1').nodes[0]!;
+  expect(n1.shape.kind).toBe('box');
+  expect(n1.children[0]!.shape.attributes).toMatchObject({ x: 240, y: 200, width: 320, height: 120 });
+  expect(n1.children[1]!.shape.attributes).toMatchObject({ x: 280, y: 270, text: '开始' });
+  run('undo');
+  n1 = session.readTree('n1').nodes[0]!;
+  expect(n1.children[0]!.shape.attributes).toMatchObject({ x: 120, y: 100, width: 160, height: 60 });
+  expect(n1.children[1]!.shape.attributes).toMatchObject({ x: 140, y: 135 });
+});
+
 it('keeps active boxes and the default path when a later box import is damaged', () => {
   const { files, run, session } = boxEditorWithStore();
   run('init');
