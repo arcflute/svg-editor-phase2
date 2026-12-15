@@ -8,6 +8,8 @@ export interface GeometryDescription {
 export interface ShapeDescription {
   readonly id: string;
   readonly type: string;
+  /** Logical extension kind when it differs from the displayed/serialized type. */
+  readonly kind?: string;
   readonly geometry: GeometryDescription;
   readonly attributes: Readonly<Record<string, string | number>>;
   readonly style: Readonly<Record<string, string | number>>;
