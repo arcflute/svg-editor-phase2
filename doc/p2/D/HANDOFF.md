@@ -487,6 +487,7 @@ git diff --check
 | 检查 | 实际结果 |
 |---|---|
 | `npm run typecheck`（根） | 退出 0 |
+| `npm test -- tests/p2/D --reporter=verbose` | 8 文件 34/34 通过（D 全部专项测试） |
 | `npm test -- tests/p2/D/BoxContract.test.ts --reporter=verbose` | 1 文件 4/4 通过 |
 | `npm test`（根全量） | 29 文件 427/427 通过（D07 基线 28 文件 423 项；D 新增 8 个测试文件累计 34 项） |
 | `npm run build` | 退出 0 |
