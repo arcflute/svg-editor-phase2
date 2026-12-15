@@ -1,6 +1,6 @@
 # D 组交接记录
 
-**当前进度**　chinacodeking（jhcoding）· D05 已完成实现与测试，本地复验通过，[PR #16](https://github.com/arcflute/svg-editor-phase2/pull/16) 已创建（暂以 D04 分支为依赖目标）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、D03 [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14)、D04 [PR #15](https://github.com/arcflute/svg-editor-phase2/pull/15) 仍开放。下一步 D06。
+**当前进度**　chinacodeking（jhcoding）· D06 已完成实现与测试，本地复验通过，PR 待创建（基于 D05 分支）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、D03 [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14)、D04 [PR #15](https://github.com/arcflute/svg-editor-phase2/pull/15)、D05 [PR #16](https://github.com/arcflute/svg-editor-phase2/pull/16) 仍开放。下一步 D07。
 
 ## D01 · 通用 ShapeProvider 注册、构造与参数描述
 
@@ -342,3 +342,59 @@ git diff --check
 
 - A 需为 box 提供/确认内核公开导出路径与插件加载方式（当前包入口为 TS 源、相对导入内核）；D08 将据此补齐独立包验证与边界核验。A/C 需在共享命令摘要与 E 的 `kindOf` 注入处使用 `ShapeKinds.kindOf` 以复现 `box#` 逻辑名称。
 - D06 将补 `displayKind='g'`、`dataKind='box'`、`readElement`、保存/读回与损坏拒绝；D07 补 `box-fill`/`box-label` 处理器与 `attributes` 清单；D08 补完整 box 契约测试、读回 ADR 与独立包边界/接入证明。
+
+## D06 · box 序列化、读回与损坏拒绝
+
+| 项目 | 记录 |
+|---|---|
+| 成员与角色 | chinacodeking（jhcoding），角色 D |
+| 分支与目标 | `p2/D/06-box-xml` → `p2/D/05-box-package`（依赖链暂指向 D05 分支；父 PR 合入后改指 `develop` 并复查差异） |
+| 父基线 | `6f6992a076a2c3dd869ea4e770c44e2eb42068b2`（D05 分支 head） |
+| 实现及测试提交 | [`5d53360d9bf64f4b9aa70aabf50df275126c0cad`](https://github.com/arcflute/svg-editor-phase2/commit/5d53360d9bf64f4b9aa70aabf50df275126c0cad) |
+| 依赖及顺序 | 依赖 D01–D05（PR #11、#12、#14、#15、#16）；合并顺序依次为 #11 → #12 → #14 → #15 → #16 → 本 PR。 |
+| 上一 PR 与最早时间 | 上一 PR 为 [PR #16](https://github.com/arcflute/svg-editor-phase2/pull/16)，创建于 2026-12-15 17:35:59（北京时间）；最早可于 2026-12-15 17:55:59（北京时间）新建本 PR（实现与验证完成时已满足）。以下均为北京时间（UTC+8）。 |
+| 本次 PR 与创建时间 | 待创建（创建后回填编号、URL、GitHub `created_at`、目标分支与下次最早时间）。 |
+| 下次最早新建 PR | 本次创建时间加 1200 秒（创建后回填）。 |
+| 修改文件 | `plugins/box/src/Box.ts`、`plugins/box/src/BoxProvider.ts`、`tests/p2/D/BoxXml.test.ts`（新增）、本文件。 |
+
+### 行为、接口与接入
+
+- `BoxProvider` 现在声明 `displayKind='g'`、`dataKind='box'` 与 `readElement(context)`，由 D03 的通用 XML 识别路径选中；内核 XML 适配层和 `ShapeProvider` 接口在本步没有新增类型分支。
+- `Box.toElement()` 覆盖序列化：在 `id`（及已有样式）之后追加 `data-kind="box"`，保持 `<g id="…" data-kind="box">` 结构；嵌套 box 递归保留标记。普通未加载 box 插件时仍由 D03 通用降级读取为 `g` 并输出 `warning: imported box <id> as ordinary g`，再保存会丢弃标记。
+- 已加载插件时读回校验：必须存在直接子节点 `<id>-rect`（类型 `rect`）与 `<id>-label`（类型 `text`）；允许额外/嵌套子节点并保持其顺序。外层只接受 `fill` / `stroke` / `stroke-width`（数值按 XML 规则解析），未知外层属性、非空白文本、缺失或类型错误的必需部件均报错。选择**拒绝整个读入**（不是警告后降级），符合“不得生成不完整 box 对象”；重复显式 ID 仍由 XML 双遍预扫描在构造前拒绝。读入失败保持原文档和会话状态（含 EditorSession 测试）。
+- 带外层样式的 box 可保存再读回并逐字节复现同一 XML；嵌套 box 与额外子节点读回后仍为真实 `Box` 实例，子件顺序与父级关系保持。
+- `tests/p2/D/BoxXml.test.ts` 覆盖序列化标记、样式往返、嵌套、缺插件降级、缺件/错类型/多余文本/未知属性/重复 ID 拒绝以及失败时原文档保留。
+
+### 验证与复现
+
+环境同前：Windows 11、Node.js v22.24.0、npm 10.9.9、Vitest 5.0.5。未修改根依赖或锁文件。
+
+| 检查 | 实际结果 |
+|---|---|
+| `npm run typecheck` | 退出 0 |
+| `npm test -- tests/p2/D/BoxXml.test.ts --reporter=verbose` | 1 文件 5/5 通过 |
+| `npm test` | 27 文件 420/420 通过（D05 基线 26 文件 415 项） |
+| `npm run build` | 退出 0 |
+| `git diff --check` | 退出 0 |
+| 编译入口兼容冒烟 | 退出 0，stderr 0 字节；未加载 box 时 stdout SHA-256 仍为 `0f77f2465a0738b0a3f01c134920bfa98828206738eb3cfc21a81cdc2efa2663` |
+
+复现命令：
+
+```sh
+npm run typecheck
+npm test -- tests/p2/D/BoxXml.test.ts --reporter=verbose
+npm test
+npm run build
+git diff --check
+```
+
+### AI 建议、复查与人工确认
+
+- AI 复查了保存/读回逐字节一致、样式属性顺序、嵌套 box 的递归构造及父级归属、缺插件降级文案、异常输入路径与 EditorSession 失败后的状态保持；未发现需要修改的运行时逻辑。
+- 对已安装插件但 box 结构损坏的情形，本步明确选择“拒绝整个读入”，不在读入阶段静默降级；将在 D08 的读回 ADR 中正式记录该选择及理由。
+- **成员本人（chinacodeking）人工复核待确认**；以上为 AI 在本机实际执行的结果。
+
+### 待联调与下一步
+
+- A 的 `ShapeProvider` 运行时守卫需接受 `displayKind`、`dataKind`、`readElement`；插件包当前入口仍为 TS 源并相对导入内核，最终公共导出/构建路径由 A 收口，D08 做独立包边界核验。
+- D07 将在同一插件包注册 `box-fill`、`box-label` 处理器，更新 manifest 的 `attributes`；D08 补完整契约测试、读回 ADR、独立包验收与总交接。
