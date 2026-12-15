@@ -1,6 +1,6 @@
 # D 组交接记录
 
-**当前进度**　chinacodeking（jhcoding）· D03 已完成实现与测试，本地复验通过，[PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14) 已创建（暂以 D02 分支为依赖目标）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11) 与 D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12) 仍开放。下一步 D04。
+**当前进度**　chinacodeking（jhcoding）· D04 已完成实现与测试，本地复验通过，PR 待创建（基于 D03 分支）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、D03 [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14) 仍开放。下一步 D05。
 
 ## D01 · 通用 ShapeProvider 注册、构造与参数描述
 
@@ -221,3 +221,62 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' 'create text t1 20 45 "你�
 
 - 需 A 为 `ShapeProvider` 守卫增加可选字段校验，并确认共享测试变更与根文档的语义说明；集成时可在创建插件上下文前完成 `registerDefaultShapes`。
 - D04 将实现通用子树 ID 检查与结构保护（供后续 box 必需子件使用）；D05/D06 实现 box 包构造、整体操作、序列化与读回。
+
+## D04 · 通用子树 ID 检查与结构保护
+
+| 项目 | 记录 |
+|---|---|
+| 成员与角色 | chinacodeking（jhcoding），角色 D |
+| 分支与目标 | `p2/D/04-structure-guards` → `p2/D/03-xml-readback`（依赖链暂指向 D03 分支；父 PR 合入后改指 `develop` 并复查差异） |
+| 父基线 | `839b9ca5ef23af1a81555004f86f26a390fea44c`（D03 分支 head） |
+| 实现及测试提交 | [`046633b093c8006552ece5955db40807ed0206e3`](https://github.com/arcflute/svg-editor-phase2/commit/046633b093c8006552ece5955db40807ed0206e3) |
+| 依赖及顺序 | 依赖 D01/D02/D03（[PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、[PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、[PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14)）；合并顺序依次为 #11 → #12 → #14 → 本 PR。 |
+| 上一 PR 与最早时间 | 上一 PR 为 [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14)，创建于 2026-12-15 16:54:53（北京时间）；最早可于 2026-12-15 17:14:53（北京时间）新建本 PR。以下均为北京时间（UTC+8）。 |
+| 本次 PR 与创建时间 | 待创建（创建后回填编号、URL、GitHub `created_at`、目标分支与下次最早时间）。 |
+| 下次最早新建 PR | 本次创建时间加 1200 秒（创建后回填）。 |
+| 修改文件 | `src/domain/TreeNode.ts`、`tests/p2/D/GuardedGroup.ts`（新增）、`tests/p2/D/StructureProtection.test.ts`（新增）、本文件。 |
+
+### 行为、接口与接入
+
+- [TreeNode.ts](../../../src/domain/TreeNode.ts) 增加两个默认无操作的受保护钩子：`assertCanDetachChild(childId)`（子节点被移出/摘除前由直接父节点决定是否否决）与 `assertCanUngroup()`（节点自身被解组前决定是否否决）。子类可覆盖并提供自己的 `DomainError` 与文案。
+- 钩子在**任何树/索引修改前**调用：`removeNode` 检查直接父节点；`reparentNode` 仅在换父级时检查旧父节点（同一父级内的 front/back/addto 重排仍允许）；`groupNodes` 对每个被选节点检查其原父节点；`ungroupNode` 先检查被解组节点自身（置于顶层容器限制之前），再检查其父节点是否允许摘除。删除整个受保护容器本身仍允许（由该容器父节点决定），只有直接摘除受保护子节点被拒绝。
+- 子树 ID 检查沿用并验证既有通用能力：`insertNode` 与 `initializeRoot` 在修改前扫描整个新增子树的索引冲突与子树内部重复 ID，失败时节点保持 detached、文档不变。本步用 detached 复合子树增加冲突/内部重复/成功后可用性的测试；未改变现有 ID 规则与错误文本。
+- 不修改共享命令、会话、启动入口、依赖或锁文件；不新增任何类型枚举。`box` 后续在自身容器类中覆盖这两个钩子即可保护 `<id>-rect`/`<id>-label` 并拒绝 `ungroup`。
+- 测试替身 [GuardedGroup.ts](../../../tests/p2/D/GuardedGroup.ts) 保护直接子节点 `p`，并抛出 `cannot detach required child: p` 与 `cannot ungroup composite shape: g`。这些文案由形状子类决定；box 的最终文案将在 D05/D08 固定为原题要求。
+
+### 验证与复现
+
+环境同前：Windows 11、Node.js v22.24.0、npm 10.9.9、Vitest 5.0.5。未修改仓库配置或锁文件。
+
+| 检查 | 实际结果 |
+|---|---|
+| `npm run typecheck` | 退出 0 |
+| `npm test -- tests/p2/D/StructureProtection.test.ts --reporter=verbose` | 1 文件 3/3 通过 |
+| `npm test` | 25 文件 409/409 通过（D03 基线 24 文件 406 项） |
+| `npm run build` | 退出 0 |
+| `git diff --check` | 退出 0 |
+| 编译入口兼容冒烟 | 退出 0，stderr 0 字节；stdout SHA-256 仍为 `0f77f2465a0738b0a3f01c134920bfa98828206738eb3cfc21a81cdc2efa2663` |
+
+复现命令：
+
+```sh
+npm run typecheck
+npm test -- tests/p2/D/StructureProtection.test.ts --reporter=verbose
+npm test
+npm run build
+git diff --check
+printf '%s\n' init 'create rect r1 10 20 100 50 red' 'create text t1 20 45 "你好 SVG"' tree help | node dist/bootstrap/main.js
+```
+
+新增 3 项测试覆盖：受保护子节点的 remove/reparent/group 全部被否决且文档、索引和 detached 容器不变；composite 自身 ungroup 被否决（即使位于根级）；受保护容器子节点 ungroup 时触发父级摘除守卫；冲突 ID、子树内部重复 ID 在插入前失败且无残留，合法复合子树随后可正常插入。
+
+### AI 建议、复查与人工确认
+
+- AI 复查了钩子调用顺序与失败原子性：所有钩子在树/索引写入前调用；`ungroup` 的先自身后父级顺序使 composite 的专用文案优先于顶层容器限制，同时保持普通顶层组原错误；同父重排与删除整个 composite 不被误拦截。
+- `TreeNode` 的 ID 扫描原本已是通用能力；本步用复合子树测试明确验证了“新增子树 ID 预检、内部重复、失败无残留”，未伪造新的 ID API，也未改变原有错误消息。
+- **成员本人（chinacodeking）人工复核待确认**；以上为 AI 在本机实际执行的结果。
+
+### 待联调与下一步
+
+- 需 A/其他角色知悉：后续 box 的容器类将覆盖 `assertCanDetachChild` 与 `assertCanUngroup`；这些是受保护钩子而非新增公共命令。
+- D05 将新增 `plugins/box/` 的 `BoxProvider` 与可加载入口，使用 `displayKind='g'`、`dataKind='box'` 和本步结构钩子；随后 D06 补序列化/读回/损坏拒绝，D07 补 `box-fill`/`box-label` 处理器。
