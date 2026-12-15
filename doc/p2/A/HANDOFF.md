@@ -1,5 +1,13 @@
 # A 组长交接
 
+**当前状态**　A06-R1 已修复 ESM 具名导出 `then` 引发的加载中断，沿用 [PR #20](https://github.com/arcflute/svg-editor-phase2/pull/20) → `develop`。本地回归通过。A06 组长本人验收、ChatGPT 对 R1 的独立复审均待确认。未合并，未开始 A07。
+
+## A06 初次提交时的记录
+
+**当前状态**　A06 按配置加载插件、失败分类、两轮自审和本地回归已完成，[PR #20](https://github.com/arcflute/svg-editor-phase2/pull/20) 已创建，目标为 `develop`。组长本人验收与 ChatGPT 独立审核均待确认。未合并，未开始 A07。
+
+## A05 提交时的记录
+
 **当前状态**　A05 配置读取、校验与回退验证已完成，两轮自审及回归通过。[PR #13](https://github.com/arcflute/svg-editor-phase2/pull/13) 已创建，目标为 `develop`。组长本人验收和 ChatGPT 独立审核均待确认。未合并，未开始 A06。
 
 ## A04 提交时的记录
@@ -427,3 +435,97 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | 
 **后续边界**　由 A 后续在 A06 使用 `directory` 和各项 `target` 实施模块查找与加载，诊断使用原始 `module`。取得实例和清单后沿用 `host.activate(manifest.name, instance, manifest.contributes, item.options)`。本轮未实现加载、激活循环或 CLI `--config` 接线。默认能力保留由测试消费者验证，真实启动联调待后续步骤。
 
 **A05 组长本人验收与 ChatGPT 独立审核均待确认。** 本人可核对分支、head、tree 和干净工作树后执行配置独立测试，重点核查整份失败、禁用短路和相对路径。
+
+## A05 验收及正式合并补记
+
+下列时间均为北京时间。验收对象为 A05 已审 head `05360603dc555bc6c4900945e54c2b3dbe191a00`。
+
+- **组长本人**于 2026-12-15 19:09:05 在 MacBook 核对分支、HEAD、tree 和干净工作树后，运行 `npm test -- tests/bootstrap/readPluginConfig.test.ts --reporter=verbose`。Vitest 5.0.5，1 文件 23/23，109 ms。覆盖整份失效、禁用短路、options、末尾斜杠和符号链接后接 `..`。本人运行范围为这 23 项。
+- **ChatGPT 独立审核**通过。Linux x64、Node.js 22.24.0、npm 10.9.9。A04 基线 433/433，A05 全量 25 文件 456/456，配置 23/23、严格装配 6/6、严格宿主 22/22、注册表 12/12。类型检查、构建、独立导入和 CLI 字节对照通过。另验构建产物 4096 组组合，1296 组合法、2800 组整份回退，测试内置命令始终保留。另验 19 组配置路径和 16 次子进程读取。额外实验不计入 Vitest。
+- **Codex 本轮复核**　GitHub [#13](https://github.com/arcflute/svg-editor-phase2/pull/13) 已由 arcflute 合入 `develop`。GitHub `mergedAt` 为 2026-12-15 21:11:31，Git 提交时间为 21:11:30。[正式合并提交](https://github.com/arcflute/svg-editor-phase2/commit/2f0c12f739fc3faa7a0a65bafd0d444b6073459d) 为 `2f0c12f739fc3faa7a0a65bafd0d444b6073459d`。第一父 `4b9289dfb6ef6450adbb48d036fec2cbd2aafc05`，第二父 `05360603dc555bc6c4900945e54c2b3dbe191a00`。tree `d9e9fd5ee234955bb8db6f16d1100b48037edf50` 与第二父一致，两者文件差异为空。
+- 实际父基线独立检出后，`git fsck --full --strict`、`git diff --check HEAD^1 HEAD`、下表存量测试和 CLI 回放通过。A01 到 A05 均在 `origin/develop` 第一父链。原始 `final` 对象 `4181ae0f487f7a4d9e4937b5fdf1d1ada356d9de` 剥离为 `9a797701ca09756ccd634caa7d82cc9ce0ca34cd`，可从基线追溯。
+
+## A06 · A 组长 · 按配置顺序加载插件
+
+- 分支 `p2/A/06-plugin-loader` → `develop`，从已核实的 `origin/develop` 即 A05 合并点 `2f0c12f739fc3faa7a0a65bafd0d444b6073459d` 建立，无其他增量。依赖已合入的 A02–A05，无待合成员分支依赖。
+- [实现及测试](https://github.com/arcflute/svg-editor-phase2/commit/9376e9cdaa820e904a4c1ca0afec6da4b1bf59cc) `9376e9cdaa820e904a4c1ca0afec6da4b1bf59cc`。本步仅改 `src/bootstrap/assembleConfiguredPlugins.ts`、`src/bootstrap/resolvePlugin.ts`、`tests/bootstrap/assembleConfiguredPlugins.test.ts` 和本交接。无 CLI、其他角色、依赖、锁文件和构建配置变化。
+- 两库分页核对全部状态后，上次本人 [#13](https://github.com/arcflute/svg-editor-phase2/pull/13) 创建于 2026-12-15 16:48:15，本次最早允许时间为 2026-12-15 17:08:15。
+- **本次 PR**　[#20](https://github.com/arcflute/svg-editor-phase2/pull/20) 创建于 2026-12-15 21:49:35，下一次最早允许新建于 2026-12-15 22:09:35。首次回读 OPEN、非草稿，base 为上述父基线，head 为首次交接 `712638e7d45c2866d2e05fc0cbe3b723b35ab55c`。4 个文件与本地一致，0 个检查任务、0 条提交状态，聚合 pending，无可见 CI。
+
+### 组合根调用
+
+```ts
+import { readPluginConfig } from './bootstrap/readPluginConfig.js';
+import { assembleConfiguredPlugins } from './bootstrap/assembleConfiguredPlugins.js';
+
+// host 已绑定默认能力使用的注册表。file 可为 undefined。
+const diagnostics = await assembleConfiguredPlugins(host, readPluginConfig(file));
+for (const message of diagnostics) report(message);
+```
+
+构建后从 `dist/bootstrap/assembleConfiguredPlugins.js` 导入。返回 `Promise<readonly string[]>`，装配端不打印或退出。上述相对导入以 `dist/` 为起点。调用者一次输出每条诊断，然后继续启动。尚未接入真实 CLI `--config`。
+
+### 课程第 6 节与本步工程选择
+
+- **题面行为**　A05 的 absent 和空表静默结束，invalid 仅返回原有的 `error: invalid plugin config`。禁用项在 A05 已剔除。对合法列表逐项定位、等待模块求值，再调用同一 `host.activate(name, instance, contributes, item.options)`。不并发预取，不去重。保留 this、嵌套对象引用、缺省与显式 null、false、0、空串。相同 URL 可命中 Node 模块缓存，每个启用项仍独立激活。
+- **定位**　诊断取原 `item.module`，仅把换行符替换为空格。相对路径用 A05 产生的绝对 `target`，文件以真实路径转 URL，向上取最近清单并拒绝宿主根清单。目录包读取自己的 package.json，优先通过包名自引用按 exports 选根入口，否则要求 main 指向确切的包内相对文件，不猜扩展名。拒绝越出包根的入口。空格、中文、#、% 均用真实文件验证。
+- **包名**　裸包、作用域包及子路径从 `config.directory` 依 Node ESM 的 import 条件及 exports 约束解析。用 `findPackageJSON` 定位包清单，无须公开 package.json 子路径。另验未设 exports 的 main 包。实测本机 Node 22 默认忽略 `import.meta.resolve` 的第二参数，因此只在同步解析本请求时用 [registerHooks](https://nodejs.org/api/module.html#moduleregisterhooksoptions) 指定父 URL，在 finally 注销后才导入。仅在根查找报缺失时用 `createRequire(...).resolve.paths` 辅助检查目录项和断链，不用 require 选择入口。
+- **失败分类**　确认顶层目标不存在才给 `error: plugin not found: <module>`。模块成功导入而没有 default 时给 `error: plugin has no default export: <module>`。工程选择为损坏的包清单或 name、非法入口、未公开子路径、断链、非法默认实例、依赖缺失、依赖或入口求值失败统一给 `error: plugin failed to load: <module>`。即使求值抛出的异常带有缺失模块错误码也按加载失败处理。默认实例必须是有可调用 activate 的非数组对象。
+- **共享宿主**　清单的 contributes 原样交给 A03，声明无效或不匹配、激活异常、重复注册与 Promise 拒绝沿用 [ADR-01](./ADR-01-manifest-validation.md) 和 A03-R1。宿主调用在加载异常处理之外，每项失败只保留一条原诊断，后续项继续。注册回滚不撤销模块求值或插件自身的外部副作用。
+
+### Codex 在 MacBook 的实测
+
+macOS 26.6 arm64，Node.js v22.24.0、npm 10.9.9、Vitest 5.0.5。用独立副本测父基线，另从实现提交全新检出执行 `npm ci` 和 `npm test`，测试前后均无 dist，全量通过、工作树干净。加载测试在临时目录自行编译，使用真实 Node、临时 ESM 包、A02 注册表、A03 宿主与测试守卫。
+
+| 命令 | A05 合并点 | A06 实现 |
+|---|---|---|
+| `npm ci`、`npm run typecheck`、`npm run build` | 通过 | 通过 |
+| `NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/bootstrap/assembleConfiguredPlugins.test.ts --reporter=verbose` | 尚无 | 10/10 |
+| `npm test -- tests/bootstrap/readPluginConfig.test.ts --reporter=verbose` | 23/23 | 23/23 |
+| `NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/bootstrap/assembleCodePlugins.test.ts` | 6/6 | 6/6 |
+| `NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/host/PluginHost.test.ts` | 22/22 | 22/22 |
+| `npm test -- tests/registry/PluginRegistry.test.ts` | 12/12 | 12/12 |
+| `npm test` | 25 文件 456/456 | 26 文件 466/466 |
+| `git diff --check`、文件范围和敏感信息检查 | 基线差异检查通过 | 通过 |
+
+- 独立导入真实 dist 退出 0、双流为空。另在不同 cwd 运行 3 组严格模式子进程，均退出 0。P、非法 Q、R 仅报一次配置错误，求值记录为空，stdout 为 `ready`。P、禁用 D、R 按序求值并激活 P 和 R，stderr 为空。连续顶层缺失、依赖缺失、激活抛错时依次得到 not found、failed to load、failed to activate 各一条，R 复用已撤销名称。后两组 stdout 均为 `ready 0 false`。默认命令来自测试消费者。
+- 父基线和实现均用 `printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | node dist/bootstrap/main.js` 的相同输入字节回放原 CLI。退出 0、stderr 为空，树正文 49/0/49 字节且首尾一致，stdout 303 字节，SHA-256 `011c30b29639e33b95c564f3b830f7a3a237c545b5161d600c62a1d1f99ae334`。
+
+### 两轮自审、风险和待收件
+
+1. **定位和清单**　最初 Vitest 源码转换下的临时包用例失败，同包在原生 Node 成功。改用临时编译后的原生模块，避免依赖仓库 dist。8 项通过后补测断链与 main 文件末尾斜杠，复现断链误报不存在、斜杠被规范化后误加载。改为检查链接本身并在真实路径转换前验证原 main。新增反例通过。另验两个配置目录的同名包各自生效、宿主根清单不被借用、import 条件优先于错误的 require 入口，禁用项零求值。
+2. **顺序和失败边界**　用相同插件实例对照 A04 与 A06，清单不符、跨类暂存后抛错、重名及吞掉重名异常的逐字诊断和顺序一致。P 的实例不变，R 可复用两类名称。Promise 兑现值未二次读取，迟到写入被拒，下一项成功。删除测试中非空断言，显式检查每次激活记录，严格测试及全量复验通过。搜索并逐行核对生产模块，仅按入口 URL 动态导入、调用共享宿主，无具体插件映射、特殊分支、领域反向依赖或全局异常监听。未发现需改动 A02–A05 的问题。
+
+**限制和待联调**　针对可信本地包和项目 Node 22 环境。同步解析钩子只在本次同步调用期间生效，未验证第三方加载钩子共存。无插件沙箱或执行超时。待接收 C 的命令注册与分派端口、D 的图形提供者与工厂端口、E 的属性事务和树展示端口及各自交接。A07 待授权后绑定四类正式类型、守卫、默认注册和 CLI 启动。真实插件及双装配接入证明留待后续。
+
+**A06 组长本人验收与 ChatGPT 独立审核均待确认。** 本人可核对分支、HEAD、tree 和干净工作树后，运行表中严格模式 A06 测试，重点观察缺失与加载失败分类、失败后继续和默认命令。
+
+## A06-R1 · A 组长 · 隔离 ESM 具名导出 then
+
+- 沿用 [PR #20](https://github.com/arcflute/svg-editor-phase2/pull/20)，北京时间 2026-12-15 21:49:35 创建，`p2/A/06-plugin-loader` → `develop`。原父基线 `2f0c12f739fc3faa7a0a65bafd0d444b6073459d`，初审 head `e316cbd03b4937c82e59180ae09278bf1d8e847b`，tree `a31ecdf527e399083ea3012a84566401203bef80`。
+- [R1 修复及测试](https://github.com/arcflute/svg-editor-phase2/commit/d46d428cb06d6d619f1381e6dc0402ba640b6f03) `d46d428cb06d6d619f1381e6dc0402ba640b6f03` 直接接在初审 head 后，仅改 `src/bootstrap/assembleConfiguredPlugins.ts`、`tests/bootstrap/assembleConfiguredPlugins.test.ts`，另提交本交接。原 A06 交接与测试数字按当时版本保留。
+- **ChatGPT 初审反馈**　在 Linux x64 的 Node 22.24.0 和 22.15.0 上，旧版原测试均为 466/466，额外对照均有 3 项失败。临时验证副本采用静态命名空间包装后两端对照均为 4/4，22.24.0 原有回归通过。该实验与本机实测、对正式 R1 的复审分别记录。
+
+### Codex 在 MacBook 的复现与修正
+
+macOS 26.6 arm64、Node.js 22.24.0、npm 10.9.9。原 head 按锁安装并构建，原全量 26 文件 466/466 通过。原生动态导入兑现时会调用模块命名空间的可调用 `then`，发生在共享宿主收到实例前。同一附录脚本在旧版退出 1，修复后退出 0。
+
+| 子进程 | 旧版实测 | R1 实测 |
+|---|---|---|
+| control | 退出 0，缺默认导出，p、r | 退出 0，缺默认导出，p、r |
+| missing | 退出 13，顶层 await 未决，无结果输出 | 退出 0，缺默认导出，p、r |
+| hasDefault | 退出 0，then 调用 1 次，误报缺默认导出，p、r | 退出 0，无诊断，p、q、r |
+| throwingThen | 退出 0，then 调用 1 次，误报加载失败，p、r | 退出 0，无诊断，p、q、r |
+
+R1 四组子进程 stderr 均为空，then 调用次数均为 0。前两组各只返回一次 `error: plugin has no default export: ./q`。五项新增 Vitest 用例先在旧实现得到 1 通过、4 失败（重导出同样退出 13），修复后 5/5。每组均断言实际激活顺序、注册顺序、诊断全文、调用次数、R 的命令执行结果及子进程输出。6 秒超时仅用于保护测试进程。
+
+### 两轮自审及回归
+
+1. **Promise 边界**　采纳并实测初审建议。只把已定位的文件 URL 经 `JSON.stringify` 转义后放进固定的 `export * as pluginNamespace from …` 语句，转为 Base64 的 data URL。包装模块只导出 pluginNamespace。同步取内部命名空间检查 default，不让它被再次 await 或作为异步函数的返回值。未改 A03-R1、插件实例或全局异常处理。
+2. **加载语义**　新增重导出用例结合相对依赖、顶层 await、重复项，Q 只求值一次、激活两次，第二次只报重名，R 仍成功。另用真实 dist 在含中文、空格、#、%、问号和引号的目录验证同一入口的包名、导出别名和文件路径，求值一次、激活三次。星号重导出的 then 和默认实例上的 then 均未调用。import 条件、未公开子路径、options 引用和错误顺序验证通过。无需更改包定位或宿主。
+
+- `npm ci`、`npm run typecheck`、`npm test`、`npm run build`、`git diff --check` 通过。按 A06 原交接中的独立测试路径复验，严格配置装配 15/15、配置读取 23/23、严格代码装配 6/6、严格宿主 22/22、注册表 12/12。全量 26 文件 471/471，较初审增加 5 项。
+- dist 入口独立导入退出 0、双流为空。原 CLI 回放退出 0、stderr 空，树正文 49/0/49 字节且首尾相同，stdout 303 字节，SHA-256 `011c30b29639e33b95c564f3b830f7a3a237c545b5161d600c62a1d1f99ae334`。
+- 单独复现新增用例可执行 `NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/bootstrap/assembleConfiguredPlugins.test.ts --reporter=verbose -t 'never calls a named then export'`。
+
+**边界和待核项**　使用 Node 原生 data URL 模块，每个不同入口 URL 对应一个可缓存的包装模块。插件自身未决的顶层 await 仍可阻塞加载，未添加运行超时或隔离。未在本机发现可用的 Node 22.15.0，留待独立复核。A06 组长本人验收与 ChatGPT 对新 head 的复审均待确认。
