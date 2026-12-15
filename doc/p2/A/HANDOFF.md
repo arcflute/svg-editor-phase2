@@ -1,5 +1,9 @@
 # A 组长交接
 
+**当前状态**　A04 代码装配入口、测试和两轮自审已完成，PR 待创建回填。组长本人验收与 ChatGPT 独立审核均待确认。未合并，未开始 A05。
+
+## A03-R1 提交时的记录
+
 **当前状态**　A03-R1 已修复宿主观察 Promise 时引入的未处理拒绝，本机复现及回归通过。沿用 [PR #5](https://github.com/arcflute/svg-editor-phase2/pull/5)，组长本人验收和 ChatGPT 对修订后 head 的独立复审均待确认。未合并，未开始 A04。
 
 ## A03 初次提交时的记录
@@ -276,3 +280,73 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | 
 - 新增单例 1/1，严格模式宿主 22/22，注册表 12/12，全量 23 个文件 427/427。类型检查、构建和差异检查均通过。
 - 构建后 CLI 退出 0，stderr 0 字节，三次树正文 49、0、49 字节，首尾一致。stdout SHA-256 为 `011c30b29639e33b95c564f3b830f7a3a237c545b5161d600c62a1d1f99ae334`。
 - **组长本人验收与 ChatGPT 对新 head 的独立复审均待确认。** 请在修订版本核对新增单例及严格模式宿主测试。
+
+## A03-R1 验收与合并结果
+
+- **组长本人**于北京时间 2026-12-14 23:25:24 在 MacBook 核对 R1 head、tree 和工作树后启动严格模式宿主测试。Vitest 5.0.5 通过 1 个文件 22/22，含新增的 Promise 兑现值不再读取回归。该时间为启动时间。
+- **ChatGPT 独立复审**通过 R1 `9bb4c3d3b66be854b1d81171a64c36f198706216`。Linux x64 上原反例默认、严格模式都从退出 1 变为退出 0，stderr 为空。严格宿主 22/22、注册表 12/12、全量 427/427，类型检查、构建和 CLI 字节对照通过。以上两项与 GitHub 评审及 CI 分开记录。
+- **Codex 本轮核实**　GitHub [PR #5](https://github.com/arcflute/svg-editor-phase2/pull/5) 于北京时间 2026-12-14 23:32:17 合入 `develop`，合并提交 `70630e6e9586424b36b06e951933dc75559e15ef`。第一父为 A02 `3e8f53a153d7936f9ad84c402b799c214aa0ed45`，第二父为上述 R1。合并 tree `fd12b3a14abb43fcc774dc4765a4b374ecf19764` 与 R1 完全一致。A01、A02、A03 均在 `origin/develop` 第一父链，原始 `final` 剥离提交仍是祖先。
+
+## A04 代码装配入口（2026-12-15）
+
+### 范围与交付
+
+- A（组长）从核实的 `origin/develop` 新建 `p2/A/04-code-assembly`，目标 `develop`。父基线为 #5 实际合并提交 `70630e6e9586424b36b06e951933dc75559e15ef`，开工时其后无新增提交。依赖的 A02、A03 已合入，无其他成员分支依赖。
+- 实现与测试 [`892937d81605ebc600dad602c2e03bb90db7738b`](https://github.com/arcflute/svg-editor-phase2/commit/892937d81605ebc600dad602c2e03bb90db7738b)。只新增 `src/bootstrap/assembleCodePlugins.ts`、`tests/bootstrap/assembleCodePlugins.test.ts`，更新 `doc/p2/A/HANDOFF.md`。
+- 上一项 [PR #5](https://github.com/arcflute/svg-editor-phase2/pull/5) 创建于北京时间 2026-12-14 22:04:14。两库全部状态 PR 按本人筛选，最早可于 2026-12-14 22:24:14 创建本次 PR。
+- 本次 PR 链接、创建时间和下一次最早允许时间待创建后回填。
+
+### 组合根调用约定
+
+依照题面 §6，调用方把已取得的插件实例和同一包的清单配对。`CodePlugin<T>` 只需要清单中的 `name`、`contributes`，声明独立于实际注册。下例供后续组合根使用，`host` 绑定本次启动共用的注册表和四类守卫。
+
+```ts
+import { assembleCodePlugins } from './assembleCodePlugins.js';
+
+const diagnostics = assembleCodePlugins(host, [
+  { manifest: packageJson, plugin: instance, options },
+  { manifest: otherPackageJson, plugin: otherInstance, enabled: false },
+]);
+for (const message of diagnostics) reportErrorLine(message);
+```
+
+- 构建后从仓库根导入 `./dist/bootstrap/assembleCodePlugins.js`。仅显式 `enabled: false` 跳过，除开关外不读该项，不激活、校验、占名或报告。静态导入和实例构造可能已在进入函数前求值。启用项约定为可直接读取的普通数据，不支持惰性工厂或抛错的字段访问器。
+- 每个启用项顺序调用一次 `host.activate(manifest.name, plugin, manifest.contributes, options)`，原样保留实例与 options。沿用 [ADR-01](ADR-01-manifest-validation.md) 的同步校验及注册回滚。仅回滚当前插件的注册，不能撤销插件任意外部副作用。
+- 返回本次调用独立的冻结只读诊断列表。调用方将每条原文写入错误通道一次，不再加前缀。成功无输出，失败继续。重复使用同一宿主保留已注册项，重名仍报错。独立宿主配独立注册表时互不影响。
+
+### Codex 在 MacBook 的实测
+
+macOS ARM64，Node.js v22.24.0、npm 10.9.9、Vitest 5.0.5。按锁文件安装，未改依赖与构建配置。
+
+```sh
+npm ci
+NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/bootstrap/assembleCodePlugins.test.ts --reporter=verbose
+NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/host/PluginHost.test.ts --reporter=verbose
+npm test -- tests/registry/PluginRegistry.test.ts
+npm run typecheck
+npm test
+npm run build
+git diff --check
+printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | node dist/bootstrap/main.js
+```
+
+| 项目 | 实际父基线 | A04 |
+|---|---|---|
+| 装配独立测试，严格拒绝模式 | 尚无入口 | 1 文件 6/6 |
+| 严格模式宿主、注册表 | 22/22、12/12 | 22/22、12/12 |
+| 全量 | 23 文件 427/427 | 24 文件 433/433，净增 6 项 |
+| 类型检查、构建 | 通过 | 通过 |
+| CLI | 退出 0，stderr 为空 | 退出 0，stderr 为空 |
+
+- 两次 CLI 的三段树正文均为 49、0、49 字节，首尾相同。stdout 303 字节，SHA-256 `011c30b29639e33b95c564f3b830f7a3a237c545b5161d600c62a1d1f99ae334`。
+- 新增 6 项首次执行和复验均通过。覆盖空列表与禁用访问器、四类原实例与冻结输入、P/D/Q/R 回滚继续、清单不符与重名及吞错的诊断顺序、R1 兑现值与迟到写入、重复调用与独立宿主。
+- 核心反例实际调用 P、Q、R。D 跳过，Q 在两个类别暂存后抛错，仅返回 `error: plugin failed to activate: Q (broken)`。R 复用两个名称，P 的实例和顺序保留。
+
+### 两轮自审与待联调
+
+1. 核对先读开关、顺序、次数、共享状态与失败路径。在临时副本逐一改成提前解构、跳过缺省项、反序、失败重试、失败即停、重复前缀和每项另建注册表。原版 6/6，七种错误各被至少一项测试检出。首次辅助脚本误从标准输出读 Vitest JSON，改读报告文件后完成验证。未发现需修改的运行时逻辑。
+2. 将嵌套清单类型简化为按 `Category` 映射的可选只读列表。内存编译探针接受含额外包信息的只读清单，拒绝六种写入和错误类型。仅用类型导入，构建产物单独导入退出 0、双流为空。以真实宿主及注册表实测三个位置各取成功、禁用、抛错或清单不符的 64 种组合，全通过。类型调整后重跑独立、全量、构建、CLI 和上述探针通过。临时实验不计入仓库测试数。
+
+测试复用 `TestPlugin` 与四类夹具，守卫仅用于本地替身。A05/A06 的配置及模块加载仍待后续授权，激活继续共用 `PluginHost.activate`。A07 由 A 在 `src/bootstrap/main.ts` 组合根绑定正式端口、守卫和错误通道。本轮未接线，CLI 行为不变。
+
+**A04 组长本人验收及 ChatGPT 独立审核均待确认。** 本人可核对 head、tree 和干净工作树后运行上述装配独立测试，重点观察禁用项、失败后继续与 R1 回归。
