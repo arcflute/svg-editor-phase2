@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { CommandDispatcher } from '../../../src/application/CommandDispatcher.js';
 import { EditorSession } from '../../../src/application/EditorSession.js';
@@ -38,6 +39,13 @@ it('activates the plugin as shapes/box and both attribute handlers', () => {
   expect(registrations[0]?.implementation).toBeInstanceOf(BoxProvider);
   expect(registrations[1]?.implementation).toBeInstanceOf(BoxFillHandler);
   expect(registrations[2]?.implementation).toBeInstanceOf(BoxLabelHandler);
+  const manifest = JSON.parse(readFileSync(new URL('../../../plugins/box/package.json', import.meta.url), 'utf8')) as {
+    contributes: Record<string, string[]>;
+  };
+  expect(manifest.contributes).toEqual({
+    shapes: ['box'],
+    attributes: ['box-fill', 'box-label'],
+  });
 });
 
 it('creates a complete box subtree with the documented layout and logical kind', () => {
