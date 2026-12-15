@@ -1,5 +1,9 @@
 # A 组长交接
 
+**当前状态**　A05 配置读取、校验与回退验证已完成，两轮自审及回归通过。PR 待创建回填。组长本人验收和 ChatGPT 独立审核均待确认。未合并，未开始 A06。
+
+## A04 提交时的记录
+
 **当前状态**　A04 代码装配入口、测试和两轮自审已完成，[PR #10](https://github.com/arcflute/svg-editor-phase2/pull/10) 已创建，目标为 `develop`。组长本人验收与 ChatGPT 独立审核均待确认。未合并，未开始 A05。
 
 ## A03-R1 提交时的记录
@@ -351,3 +355,74 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | 
 测试复用 `TestPlugin` 与四类夹具，守卫仅用于本地替身。A05/A06 的配置及模块加载仍待后续授权，激活继续共用 `PluginHost.activate`。A07 由 A 在 `src/bootstrap/main.ts` 组合根绑定正式端口、守卫和错误通道。本轮未接线，CLI 行为不变。
 
 **A04 组长本人验收及 ChatGPT 独立审核均待确认。** 本人可核对 head、tree 和干净工作树后运行上述装配独立测试，重点观察禁用项、失败后继续与 R1 回归。
+
+## A04 验收与合并结果
+
+- **组长本人**于北京时间 2026-12-15 15:57:38 在 MacBook 核对分支、head、tree 和干净工作树后启动严格模式装配测试。Vitest 5.0.5，1 文件 6/6 通过，耗时 93 ms。确认 D 被跳过，P、Q、R 依次激活，Q 失败后 R 复用名称，兑现值未被再次读取，迟到写入被拒绝。
+- **ChatGPT 独立复核**通过已审 head `990663f75433c30e6806f6778059788f86dd3de7`。Linux x64 上全量 24 文件 433/433，另从构建产物核验 1296 组组合通过。组合验证单独统计。组长验收和独立复核均属站外记录。
+- **Codex 本轮核实**　GitHub [PR #10](https://github.com/arcflute/svg-editor-phase2/pull/10) 于北京时间 2026-12-15 16:12:01 合入 `develop`，正式合并提交 [`4b9289dfb6ef6450adbb48d036fec2cbd2aafc05`](https://github.com/arcflute/svg-editor-phase2/commit/4b9289dfb6ef6450adbb48d036fec2cbd2aafc05)。第一父为 A03 `70630e6e9586424b36b06e951933dc75559e15ef`，第二父为上述已审 head，合并 tree `98af8a1be85a4a301e6550c5a3a86e86284de34d` 与已审 tree 相同。A01 至 A04 均在第一父链，原始 `final` 可追溯。独立克隆复测结果见下表。
+
+## A05 配置解析、选项与非法配置回退（2026-12-15）
+
+### 版本和范围
+
+- A（组长），`p2/A/05-plugin-config` → `develop`。从最新 `origin/develop` 的 A04 合并点 `4b9289dfb6ef6450adbb48d036fec2cbd2aafc05` 起步，其后无新增提交。#10 已合入，不依赖其他成员的待审分支。
+- 实现与测试 [`886645041f1e9f7e4d11948e372e32f3b500e57c`](https://github.com/arcflute/svg-editor-phase2/commit/886645041f1e9f7e4d11948e372e32f3b500e57c)。新增 `src/bootstrap/readPluginConfig.ts` 和 `tests/bootstrap/readPluginConfig.test.ts`，更新 `doc/p2/A/HANDOFF.md`。
+- 分页查两库本人全部状态 PR，上一项 [#10](https://github.com/arcflute/svg-editor-phase2/pull/10) 创建于北京时间 2026-12-15 15:40:37，本次最早可于 16:00:37 创建。
+- 本次 PR 链接、创建时间及下一次最早允许时间待创建后回填。
+
+### 入口与契约
+
+从仓库根 `npm run build` 后可在 Node ESM 中调用。函数不打印，调用方遇到无效配置只报告一次。
+
+```js
+import { readPluginConfig } from './dist/bootstrap/readPluginConfig.js';
+
+const config = readPluginConfig('plugins.config.json');
+if (config.kind === 'invalid') console.error(config.diagnostic);
+const optional = config.plugins;
+```
+
+**题面 §6** 要求按原顺序装入、完全跳过禁用项，并以配置文件所在目录为相对路径基准。JSON 语法或结构错误时，整份可选列表失效，诊断为 `error: invalid plugin config`，保留内置能力。与 [ADR-01](ADR-01-manifest-validation.md) 的单插件激活失败分开处理。
+
+- `readPluginConfig(file?, cwd?)` 先以 `unknown` 接收 JSON。顶层需有 `plugins` 数组，条目须为非数组对象。检查自有 `enabled`，缺省或 `true` 启用，`false` 立即跳过，其他类型非法。启用项要求 `module` 为非空且非纯空白字符串。全部通过后才返回有序列表，保留重复项。
+- **工程选择**　未指定文件返回 `absent`，不搜索默认文件。有效配置返回 `valid` 和 `directory`，允许空数组。显式读取失败、非法 UTF-8、语法或结构无效均返回 `invalid`、空列表和一条诊断，不外泄路径。忽略未知字段，拼错的可选字段也会被忽略。结果、列表和条目浅冻结，`options` 的嵌套内容不冻结、不合并，保留缺省与 `null`、`false`、`0`、空字符串等差异。
+- 相对配置文件按传入的 `cwd` 或进程工作目录读取。取配置路径所在目录的实际路径，保留原始 `module` 供报错。`.`、`..`、`./` 和 `../` 形式按该目录计算 `target`，其余标识原样保留，包括裸包、作用域包、包子路径。只读取配置文件和确定配置目录，不探测或执行目标。
+
+### Codex 本地复验
+
+MacBook ARM64，Node.js v22.24.0、npm 10.9.9、Vitest 5.0.5。父基线使用独立全新克隆，以下装配、宿主、注册表、全量、构建和 CLI 均在两侧执行。配置独立测试仅在 A05 执行。
+
+```sh
+npm ci
+npm run typecheck
+npm test -- tests/bootstrap/readPluginConfig.test.ts --reporter=verbose
+NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/bootstrap/assembleCodePlugins.test.ts --reporter=verbose
+NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/host/PluginHost.test.ts
+npm test -- tests/registry/PluginRegistry.test.ts
+npm test
+npm run build
+git diff --check
+printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | node dist/bootstrap/main.js
+```
+
+| 项目 | A04 正式合并点 | A05 |
+|---|---|---|
+| 配置独立测试 | 尚无入口 | 1 文件 23/23 |
+| 严格装配、严格宿主、注册表 | 6/6、22/22、12/12 | 6/6、22/22、12/12 |
+| 全量 | 24 文件 433/433 | 25 文件 456/456，增加 23 项 |
+| 锁文件安装、类型检查、构建、差异检查 | 通过 | 通过 |
+| CLI | 退出 0，stderr 空 | 退出 0，stderr 空 |
+
+- 两次 CLI 树正文均为 49、0、49 字节，首尾相同。stdout 303 字节，SHA-256 `011c30b29639e33b95c564f3b830f7a3a237c545b5161d600c62a1d1f99ae334`。
+- 以真实临时文件、A02 注册表、A03 宿主、A04 入口和测试实例验证。P、非法 Q、R 导致零可选调用，原默认命令仍可执行。P、禁用 D、R 只激活 P 和 R。合法配置中间插件抛错则只撤销该插件，后续继续。
+- 构建产物单独导入退出 0、双流为空。两个不同 cwd 的 Node 子进程读取同一配置结果逐字节一致。不同配置目录产生不同目标。目标缺失或含求值即抛错的模块也可解析。坏配置的测试消费者得到一条精确诊断、零可选调用并继续执行默认能力。
+
+### 两轮自审及待联调
+
+1. 初版独立测试 21/21，类型检查发现测试侧诊断数组被推断为单一字面量，改为 `string[]` 后通过。另测 45 种非法项位置和 9 种禁用项位置，原子回退和短路均符合预期。实测文件名末尾加斜杠时系统返回 ENOTDIR，初版预先规范化却读到有效文件。新增回归先失败，改为按原路径读取后通过。
+2. 用目录符号链接后接 `..` 复现读取文件正确、插件基准目录错误。新增回归先失败，改用 `realpathSync.native` 确认配置所在目录，两个路径反例及全部回归通过。另验 UTF-8 BOM、嵌套选项独立读取、包标识、无导入副作用及跨 cwd 行为。临时实验不计入 Vitest 总数。
+
+**后续边界**　由 A 后续在 A06 使用 `directory` 和各项 `target` 实施模块查找与加载，诊断使用原始 `module`。取得实例和清单后沿用 `host.activate(manifest.name, instance, manifest.contributes, item.options)`。本轮未实现加载、激活循环或 CLI `--config` 接线。默认能力保留由测试消费者验证，真实启动联调待后续步骤。
+
+**A05 组长本人验收与 ChatGPT 独立审核均待确认。** 本人可核对分支、head、tree 和干净工作树后执行配置独立测试，重点核查整份失败、禁用短路和相对路径。
