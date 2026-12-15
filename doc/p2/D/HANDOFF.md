@@ -1,6 +1,6 @@
 # D 组交接记录
 
-**当前进度**　chinacodeking（jhcoding）· D06 已完成实现与测试，本地复验通过，PR 待创建（基于 D05 分支）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、D03 [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14)、D04 [PR #15](https://github.com/arcflute/svg-editor-phase2/pull/15)、D05 [PR #16](https://github.com/arcflute/svg-editor-phase2/pull/16) 仍开放。下一步 D07。
+**当前进度**　chinacodeking（jhcoding）· D06 已完成实现与测试，本地复验通过，[PR #17](https://github.com/arcflute/svg-editor-phase2/pull/17) 已创建（暂以 D05 分支为依赖目标）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、D03 [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14)、D04 [PR #15](https://github.com/arcflute/svg-editor-phase2/pull/15)、D05 [PR #16](https://github.com/arcflute/svg-editor-phase2/pull/16) 仍开放。下一步 D07。
 
 ## D01 · 通用 ShapeProvider 注册、构造与参数描述
 
@@ -353,8 +353,9 @@ git diff --check
 | 实现及测试提交 | [`5d53360d9bf64f4b9aa70aabf50df275126c0cad`](https://github.com/arcflute/svg-editor-phase2/commit/5d53360d9bf64f4b9aa70aabf50df275126c0cad) |
 | 依赖及顺序 | 依赖 D01–D05（PR #11、#12、#14、#15、#16）；合并顺序依次为 #11 → #12 → #14 → #15 → #16 → 本 PR。 |
 | 上一 PR 与最早时间 | 上一 PR 为 [PR #16](https://github.com/arcflute/svg-editor-phase2/pull/16)，创建于 2026-12-15 17:35:59（北京时间）；最早可于 2026-12-15 17:55:59（北京时间）新建本 PR（实现与验证完成时已满足）。以下均为北京时间（UTC+8）。 |
-| 本次 PR 与创建时间 | 待创建（创建后回填编号、URL、GitHub `created_at`、目标分支与下次最早时间）。 |
-| 下次最早新建 PR | 本次创建时间加 1200 秒（创建后回填）。 |
+| 本次 PR 与创建时间 | [PR #17](https://github.com/arcflute/svg-editor-phase2/pull/17) · 2026-12-15 18:23:53（UTC+8，GitHub `created_at` 为 `2026-12-15T10:23:53Z`），目标分支暂为 `p2/D/05-box-package`。 |
+| 创建后回读 | OPEN、非草稿；`p2/D/05-box-package` ← `p2/D/06-box-xml`；创建时 head 为 `3c4e268ec3ebf096fa2510147da89596e3530cfa`；4 个变更文件含 `doc/p2/D/HANDOFF.md`；检查任务 0 项、提交状态 0 项（未取得 CI 通过结果）。父 PR 合入后须改指 `develop` 并复查差异。 |
+| 下次最早新建 PR | 2026-12-15 18:43:53（UTC+8）；新建前须再次分页查询两仓库本人全部状态 PR。 |
 | 修改文件 | `plugins/box/src/Box.ts`、`plugins/box/src/BoxProvider.ts`、`tests/p2/D/BoxXml.test.ts`（新增）、本文件。 |
 
 ### 行为、接口与接入
