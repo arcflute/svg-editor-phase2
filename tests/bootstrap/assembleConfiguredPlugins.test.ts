@@ -289,6 +289,77 @@ describe('configured plugins', () => {
     expect(registry.get('commands', 'temp')?.execute()).toBe('temp');
   });
 
+  const commandPlugin = (key: string) => plugin(`
+    globalThis.calls.push('${key}');
+    ctx.register('commands', '${key}', { execute() { return '${key}'; } });
+  `);
+  const missing = ['error: plugin has no default export: ./q'];
+  it.each([
+    {
+      scenario: 'control without default',
+      source: 'export function helper() {}',
+      messages: missing, names: ['p', 'r'],
+    },
+    {
+      scenario: 'then without default',
+      source: 'export function then() { globalThis.thenCalls++; }',
+      messages: missing, names: ['p', 'r'],
+    },
+    {
+      scenario: 'then resolving a different value',
+      source: commandPlugin('q') + '; export function then(done) { globalThis.thenCalls++; done(42); }',
+      messages: [], names: ['p', 'q', 'r'],
+    },
+    {
+      scenario: 'throwing then',
+      source: commandPlugin('q') + "; export function then() { globalThis.thenCalls++; throw Error('unexpected'); }",
+      messages: [], names: ['p', 'q', 'r'],
+    },
+    {
+      scenario: 're-exported then with top-level await and a repeated entry',
+      source: `import { ready } from './dep.mjs';
+        export { then } from './dep.mjs';
+        globalThis.calls.push(await ready);
+        ${commandPlugin('q')}`,
+      repeat: true,
+      messages: ['error: duplicate registration: commands/q'], names: ['p', 'q', 'r'],
+    },
+  ])('never calls a named then export: $scenario', ({ source, messages, names, repeat }) => {
+    const { pkg, write } = setup();
+    pkg('p', 'p', { commands: ['p'] }, commandPlugin('p'));
+    pkg('q', 'q', { commands: ['q'] }, source);
+    pkg('r', 'r', { commands: ['r'] }, commandPlugin('r'));
+    write('q/dist/dep.mjs', `
+      export const ready = new Promise(resolve => setImmediate(() => resolve('load-q')));
+      export function then() { globalThis.thenCalls++; }
+    `);
+    const modules = repeat ? ['./p', './q', './q', './r'] : ['./p', './q', './r'];
+    const file = write('plugins.json', JSON.stringify({ plugins: modules.map(module => ({ module })) }));
+
+    // Isolate an unsettled top-level await so it cannot stall the test runner.
+    const consumer = `
+      import { readPluginConfig } from './bootstrap/readPluginConfig.js';
+      import { assembleConfiguredPlugins } from './bootstrap/assembleConfiguredPlugins.js';
+      import { PluginHost } from './host/PluginHost.js';
+      import { PluginRegistry } from './registry/PluginRegistry.js';
+      const table = new PluginRegistry();
+      const host = new PluginHost(table, { commands: v => typeof v.execute === 'function' });
+      globalThis.calls = [];
+      globalThis.thenCalls = 0;
+      const errors = await assembleConfiguredPlugins(host, readPluginConfig(process.argv[1]));
+      const result = table.get('commands', 'r').execute();
+      console.log(JSON.stringify([errors, table.names('commands'), globalThis.calls, globalThis.thenCalls, result]));
+    `;
+    const child = spawnSync(process.execPath, [
+      '--unhandled-rejections=strict', '--input-type=module', '-e', consumer, file,
+    ], { cwd: output, encoding: 'utf8', timeout: 6000 });
+    expect(child.error).toBeUndefined();
+    expect(child.status, child.stderr).toBe(0);
+    expect(child.stderr).toBe('');
+    const calls = repeat ? ['p', 'load-q', 'q', 'q', 'r'] : names;
+    expect(child.stdout).toBe(JSON.stringify([messages, names, calls, 0, 'r']) + '\n');
+  });
+
   it('returns control to a strict Node consumer in different working directories with one error outlet', () => {
     const { root, pkg, write } = setup();
     pkg('P', 'P', { commands: ['p'] }, command('p'));

@@ -14,7 +14,10 @@ async function load<T extends Extensions>(target: string, directory: string, lab
   try {
     const entry = resolvePlugin(target, directory);
     if (!entry) return `error: plugin not found: ${label}`;
-    const namespace: unknown = await import(entry.url.href);
+    // Only the wrapper crosses the promise boundary. A plugin may export a callable "then".
+    const source = 'export * as pluginNamespace from ' + JSON.stringify(entry.url.href) + ';';
+    const wrapper = 'data:text/javascript;base64,' + Buffer.from(source).toString('base64');
+    const namespace: unknown = (await import(wrapper)).pluginNamespace;
     if (!namespace || typeof namespace !== 'object' || !('default' in namespace)) {
       return `error: plugin has no default export: ${label}`;
     }
