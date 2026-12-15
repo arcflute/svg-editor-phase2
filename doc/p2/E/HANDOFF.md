@@ -1,6 +1,6 @@
 # E 组交接记录
 
-**当前进度**　LWJLYQ · E01 至 [E05 #8](https://github.com/arcflute/svg-editor-phase2/pull/8) 已通过本人验收。E06 类型标签及总交接已完成本地验证，草稿 PR [#9](https://github.com/arcflute/svg-editor-phase2/pull/9) 已创建。下一步由本人复现 E06，再由组长协调集成。
+**当前进度**　LWJLYQ 已完成 E01 至 [E06 #9](https://github.com/arcflute/svg-editor-phase2/pull/9) 的开发和本人验收。[PR 索引与验收矩阵](#pr-索引与验收矩阵)汇总了六项交付。下一步由组长协调评审、集成和端到端验证。
 
 ## E01 · set 的属性处理器匹配与冲突拒绝
 
@@ -304,7 +304,9 @@ macOS arm64，Node.js 22.24.0，npm 10.9.9。以下命令在仓库根目录运�
 - 两包各自在临时目录执行 `npm ci --offline --ignore-scripts --no-audit --no-fund`、`npm test`、`npm pack --offline`，另建空项目离线安装两个压缩包。取 develop 的 `70630e6e9586424b36b06e951933dc75559e15ef` 中 PluginHost 和 PluginRegistry，临时提供标签验证函数和逻辑类型映射。按两种顺序激活并从注册表依次取实例，用真实文件保存、修改矩形、写入不存在的目录、撤销、重做和再保存。两种顺序均符合预期。重复激活返回 `error: duplicate registration: decorators/box-type-label`，原注册保留。
 - 已核实路径存在，`git diff --exit-code 4006b4d 429273d -- src plugins/modified-star` 无差异。按 E04 的输入回放默认 CLI，对照独立编译的 final，标准输出 503 字节、错误流 43 字节、SVG 195 字节均逐字节一致。
 
-**AI 建议与核查**　只取逻辑类型，将排序留给 E03。用读取其他字段即抛错的假节点和相似类型排除误判，再用两包对调顺序验证。**本人验收待确认**，请复现 4 项包测试、6 项专项测试和上述演示，检查逻辑类型、标签顺序和保存后行为。
+**AI 建议与核查**　只取逻辑类型，将排序留给 E03。用读取其他字段即抛错的假节点和相似类型排除误判，再用两包对调顺序验证。
+
+**本人验收（LWJLYQ）**　E06 的 4 项独立测试和 6 项专项测试全部通过。双标签演示符合预期，本人认可按逻辑类型判断 `box`、按注册顺序拼接标签的设计。
 
 ## E 组总交接
 
@@ -317,7 +319,7 @@ macOS arm64，Node.js 22.24.0，npm 10.9.9。以下命令在仓库根目录运�
 | E03 树后缀 | [#6](https://github.com/arcflute/svg-editor-phase2/pull/6) | 2026-12-14 23:03:46 | `f6114ba` | 12/12 | — | 通过，注册顺序 |
 | E04 状态通知 | [#7](https://github.com/arcflute/svg-editor-phase2/pull/7) | 2026-12-15 00:35:20 | `b7d10e7` | 15/15 | — | 通过，保存基准和观察者 |
 | E05 修改标记 | [#8](https://github.com/arcflute/svg-editor-phase2/pull/8) | 2026-12-15 15:04:03 | `c9f91bb` | 11/11 | 3/3 | 通过，保存内容和祖先传播 |
-| E06 类型标签 | [#9](https://github.com/arcflute/svg-editor-phase2/pull/9) | 2026-12-15 15:39:43 | `429273d` | 6/6 | 4/4 | 待本人复现 |
+| E06 类型标签 | [#9](https://github.com/arcflute/svg-editor-phase2/pull/9) | 2026-12-15 15:39:43 | `429273d` | 6/6 | 4/4 | 通过，逻辑类型和双标签顺序 |
 
 ### 安装、运行与回归
 
@@ -345,4 +347,8 @@ E06 分支类型检查和构建通过。根项目 27 个文件共 452/452，通�
 2. A 在 `src/bootstrap/main.ts` 装配处经同一宿主校验清单和激活，跳过禁用包。按注册顺序取标签，只把实现 `onDocumentState` 的同一实例传入 `EditorSession` 第四参数。第五参数接收观察者异常。会话提交后才调用 `notify`，观察异常不回滚已提交操作。
 3. D 提供 `ShapeDescription` 到逻辑类型的映射和真实 box 属性处理器。A/C 在 `src/application/CommandDispatcher.ts` 的默认命令注册处或其后继工厂中给 `SetCommand.parse(args, handlers)` 和 `TreeCommand.parse(args, decorators)` 分别传入 `new AttributeHandlers(attributes, kindOf)` 和 `new TreeDecorators(labels, kindOf)`，共用映射。调用示例见 `tests/p2/E/boxScene.ts`。
 4. `AttributeHandlers.set` 零命中保留白名单，多命中报 `multiple attribute handlers for <id>.<attr>`。异步和端口失败均拒绝编辑。成功时 `EditorSession.executeEdit` 只记录一个历史单元。`TreeCommand.execute` 经 `TreeDecorators.suffixes` 将后缀交给 `TextPresenter.tree`。无标签保持原输出，非字符串或多行标签报 `tree decorator must return a single-line string`，命令错误走 `CliShell.run` 的单行错误通道。
-5. 本轮已验证 E 的独立包与通用端口。状态比较基于公开树快照，提交时需要遍历树。真实 box 的创建与读回、完整 CLI 接线、代码和配置两种方式的提交差异与回放一致性仍待 A、C、D 联调。临时宿主测试只覆盖上述场景。E06 本人复现后在原 PR 更新验收记录。
+5. 本轮已验证 E 的独立包与通用端口。状态比较基于公开树快照，提交时需要遍历树。真实 box 的创建与读回、完整 CLI 接线、代码和配置两种方式的提交差异与回放一致性仍待 A、C、D 联调。临时宿主测试只覆盖上述场景。
+
+### 交接结论
+
+E01 至 E06 已逐项通过本人验收。收尾时在 E06 分支复跑了类型检查、构建、根项目测试（含 E 组专项）、两个独立包测试和双标签演示，结果与上表一致。六项功能的实现、测试、两份 ADR 及接线说明已交付，供组长按依赖顺序评审。小组集成验收仍需完成上述真实场景。
