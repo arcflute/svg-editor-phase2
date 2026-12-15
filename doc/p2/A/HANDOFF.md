@@ -1,6 +1,6 @@
 # A 组长交接
 
-**当前状态**　A06 按配置加载插件、失败分类、两轮自审和本地回归已完成，待创建以 `develop` 为目标的 PR。组长本人验收与 ChatGPT 独立审核均待确认。未合并，未开始 A07。
+**当前状态**　A06 按配置加载插件、失败分类、两轮自审和本地回归已完成，[PR #20](https://github.com/arcflute/svg-editor-phase2/pull/20) 已创建，目标为 `develop`。组长本人验收与 ChatGPT 独立审核均待确认。未合并，未开始 A07。
 
 ## A05 提交时的记录
 
@@ -446,7 +446,7 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | 
 - 分支 `p2/A/06-plugin-loader` → `develop`，从已核实的 `origin/develop` 即 A05 合并点 `2f0c12f739fc3faa7a0a65bafd0d444b6073459d` 建立，无其他增量。依赖已合入的 A02–A05，无待合成员分支依赖。
 - [实现及测试](https://github.com/arcflute/svg-editor-phase2/commit/9376e9cdaa820e904a4c1ca0afec6da4b1bf59cc) `9376e9cdaa820e904a4c1ca0afec6da4b1bf59cc`。本步仅改 `src/bootstrap/assembleConfiguredPlugins.ts`、`src/bootstrap/resolvePlugin.ts`、`tests/bootstrap/assembleConfiguredPlugins.test.ts` 和本交接。无 CLI、其他角色、依赖、锁文件和构建配置变化。
 - 两库分页核对全部状态后，上次本人 [#13](https://github.com/arcflute/svg-editor-phase2/pull/13) 创建于 2026-12-15 16:48:15，本次最早允许时间为 2026-12-15 17:08:15。
-- **本次 PR**　地址、创建时间、回读状态和下次允许时间待创建后回填。
+- **本次 PR**　[#20](https://github.com/arcflute/svg-editor-phase2/pull/20) 创建于 2026-12-15 21:49:35，下一次最早允许新建于 2026-12-15 22:09:35。首次回读 OPEN、非草稿，base 为上述父基线，head 为首次交接 `712638e7d45c2866d2e05fc0cbe3b723b35ab55c`。4 个文件与本地一致，0 个检查任务、0 条提交状态，聚合 pending，无可见 CI。
 
 ### 组合根调用
 
