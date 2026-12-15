@@ -1,6 +1,6 @@
 # E 组交接记录
 
-**当前进度**　LWJLYQ · E01 至 [E05 #8](https://github.com/arcflute/svg-editor-phase2/pull/8) 已通过本人验收。E06 类型标签及总交接已完成本地验证，PR 待回填。下一步由本人复现 E06，再由组长协调集成。
+**当前进度**　LWJLYQ · E01 至 [E05 #8](https://github.com/arcflute/svg-editor-phase2/pull/8) 已通过本人验收。E06 类型标签及总交接已完成本地验证，草稿 PR [#9](https://github.com/arcflute/svg-editor-phase2/pull/9) 已创建。下一步由本人复现 E06，再由组长协调集成。
 
 ## E01 · set 的属性处理器匹配与冲突拒绝
 
@@ -290,8 +290,8 @@ macOS arm64，Node.js 22.24.0，npm 10.9.9。以下命令在仓库根目录运�
 | 基线 | 统一起点 `1cdd4c231d9ecf05c8f7e09989fc2a2ddbfc0558`，父提交 `4006b4daf4ae71d355ff108fbbd35b8e89167f7d`。 |
 | 实现及测试 | [`429273d22f95768207d01bce7194261242578bd0`](https://github.com/arcflute/svg-editor-phase2/commit/429273d22f95768207d01bce7194261242578bd0) |
 | 上一 PR 与最早时间 | [E05 #8](https://github.com/arcflute/svg-editor-phase2/pull/8) 创建于 2026-12-15 15:04:03，本次最早 2026-12-15 15:24:03。以下均为北京时间（UTC+8）。 |
-| 本次 PR 与创建时间 | 待回填。 |
-| 下次最早新建 PR | 待回填。 |
+| 本次 PR 与创建时间 | [#9](https://github.com/arcflute/svg-editor-phase2/pull/9) · 2026-12-15 15:39:43，与 #8 相隔 35 分 40 秒。已核对来源、临时目标和 11 个变更文件含本交接。GitHub 创建时未返回检查项。 |
+| 下次最早新建 PR | 2026-12-15 15:59:43，若有新任务须再查两库。 |
 | 文件 | `plugins/box-type/` 下的 `src/BoxTypeLabel.ts`、`src/index.ts`、清单、锁文件、tsconfig、README、`test/activation.test.mjs`，`tests/p2/E/` 下的 `BoxType.test.ts`、`boxScene.ts`、`demo-box-type.ts` 和本交接。 |
 
 ### 约定与实测
@@ -317,7 +317,7 @@ macOS arm64，Node.js 22.24.0，npm 10.9.9。以下命令在仓库根目录运�
 | E03 树后缀 | [#6](https://github.com/arcflute/svg-editor-phase2/pull/6) | 2026-12-14 23:03:46 | `f6114ba` | 12/12 | — | 通过，注册顺序 |
 | E04 状态通知 | [#7](https://github.com/arcflute/svg-editor-phase2/pull/7) | 2026-12-15 00:35:20 | `b7d10e7` | 15/15 | — | 通过，保存基准和观察者 |
 | E05 修改标记 | [#8](https://github.com/arcflute/svg-editor-phase2/pull/8) | 2026-12-15 15:04:03 | `c9f91bb` | 11/11 | 3/3 | 通过，保存内容和祖先传播 |
-| E06 类型标签 | 待回填 | 待回填 | `429273d` | 6/6 | 4/4 | 待本人复现 |
+| E06 类型标签 | [#9](https://github.com/arcflute/svg-editor-phase2/pull/9) | 2026-12-15 15:39:43 | `429273d` | 6/6 | 4/4 | 待本人复现 |
 
 ### 安装、运行与回归
 
