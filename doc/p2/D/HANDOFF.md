@@ -1,6 +1,6 @@
 # D 组交接记录
 
-**当前进度**　chinacodeking（jhcoding）· D01–D08 均已实现，本机复验通过；D08 分支 `p2/D/08-box-acceptance` 已完成本地提交，PR 待创建（暂以 D07 分支为依赖目标）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、D03 [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14)、D04 [PR #15](https://github.com/arcflute/svg-editor-phase2/pull/15)、D05 [PR #16](https://github.com/arcflute/svg-editor-phase2/pull/16)、D06 [PR #17](https://github.com/arcflute/svg-editor-phase2/pull/17)、D07 [PR #18](https://github.com/arcflute/svg-editor-phase2/pull/18) 仍开放且未合并。A 接入证明与成员本人人工复核待后续完成。
+**当前进度**　chinacodeking（jhcoding）· D01–D08 均已实现，本机复验通过，[PR #19](https://github.com/arcflute/svg-editor-phase2/pull/19) 已创建（暂以 D07 分支为依赖目标）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、D03 [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14)、D04 [PR #15](https://github.com/arcflute/svg-editor-phase2/pull/15)、D05 [PR #16](https://github.com/arcflute/svg-editor-phase2/pull/16)、D06 [PR #17](https://github.com/arcflute/svg-editor-phase2/pull/17)、D07 [PR #18](https://github.com/arcflute/svg-editor-phase2/pull/18) 仍开放且未合并。A 接入证明与成员本人人工复核待后续完成。
 
 ## D01 · 通用 ShapeProvider 注册、构造与参数描述
 
@@ -467,7 +467,8 @@ git diff --check
 | 实现、测试与文档提交 | [`8c2e54bfd188c1e2603711203a70e01e2da31978`](https://github.com/arcflute/svg-editor-phase2/commit/8c2e54bfd188c1e2603711203a70e01e2da31978)（独立包测试/配置/锁文件、ADR、D08 契约测试与 root manifest 核对）；补充契约用例 [`f8d94f8f6b88b687c4b3ce557dd4e725ec2b51f2`](https://github.com/arcflute/svg-editor-phase2/commit/f8d94f8f6b88b687c4b3ce557dd4e725ec2b51f2)（整体缩放及 undo） |
 | 依赖及顺序 | 依赖 D01–D07（[PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、[#12](https://github.com/arcflute/svg-editor-phase2/pull/12)、[#14](https://github.com/arcflute/svg-editor-phase2/pull/14)、[#15](https://github.com/arcflute/svg-editor-phase2/pull/15)、[#16](https://github.com/arcflute/svg-editor-phase2/pull/16)、[#17](https://github.com/arcflute/svg-editor-phase2/pull/17)、[#18](https://github.com/arcflute/svg-editor-phase2/pull/18)）；合并顺序依次为 #11 → #12 → #14 → #15 → #16 → #17 → #18 → 本 PR。 |
 | 上一 PR 与最早时间 | 上一 PR 为 [PR #18](https://github.com/arcflute/svg-editor-phase2/pull/18)，创建于 2026-12-15 18:44:33（北京时间）；最早可于 2026-12-15 19:04:33（北京时间）新建本 PR。以下均为北京时间（UTC+8）。 |
-| 本次 PR 与创建时间 | 待创建（创建后回填编号、URL、GitHub `created_at`、目标分支）。 |
+| 本次 PR 与创建时间 | [PR #19](https://github.com/arcflute/svg-editor-phase2/pull/19) · 2026-12-15 19:05:10（UTC+8，GitHub `created_at` 为 `2026-12-15T11:05:10Z`），目标分支暂为 `p2/D/07-box-handlers`。 |
+| 创建后回读 | OPEN、非草稿；`p2/D/07-box-handlers` ← `p2/D/08-box-acceptance`；创建时 head 为 `fc46e7c46976e70976fcdcc00121c6425f685e5a`；10 个变更文件含 ADR、交接、插件独立包测试与 `BoxContract.test.ts`；`mergeable_state=clean`；检查任务 0 项、提交状态 0 项（未取得 CI 通过结果）。父 PR 合入后须改指 `develop` 并复查差异。 |
 | 下次最早新建 PR | 不适用（D08 为角色 D 最后一步，无后续 D PR）。 |
 | 修改文件 | `plugins/box/package.json`、`plugins/box/package-lock.json`（新增）、`plugins/box/tsconfig.json`（新增）、`plugins/box/README.md`（新增）、`plugins/box/test/activation.test.ts`（新增）、`plugins/box/test/contract.test.ts`（新增）；`tests/p2/D/BoxContract.test.ts`（新增）、`tests/p2/D/BoxPackage.test.ts`（manifest 核对）；`doc/p2/D/ADR-01-box-readback.md`（新增）；本文件。 |
 
@@ -519,7 +520,7 @@ npm --prefix plugins/box test
 
 ### 待联调与下一步
 
-- 创建 D08 PR 并回填链接/时间；随后进入 A 接入证明与团队验收阶段。
+- D08 PR #19 已创建并回填链接/时间；随后进入 A 接入证明与团队验收阶段。
 - A 需完成 ShapeProvider 运行时守卫/公共导出、插件在代码与配置两种装配中的加载、E 真实端口与 `AttributeHandlers` 事务接线、共享命令逻辑类型摘要、双装配一致性与 §6.1 B 端到端验收；清单见下文“A 接入证明清单”。
 
 ## D 组最终交接与验收索引
@@ -535,11 +536,11 @@ npm --prefix plugins/box test
 | D05 | box 包的构造、派生 ID 与整体操作 | `p2/D/05-box-package` | [PR #16](https://github.com/arcflute/svg-editor-phase2/pull/16) | 2026-12-15 17:35:59 | `b215d4efa10e00117c584429f402dee9fb36611f` | 415 |
 | D06 | box 序列化、读回与损坏拒绝 | `p2/D/06-box-xml` | [PR #17](https://github.com/arcflute/svg-editor-phase2/pull/17) | 2026-12-15 18:23:53 | `5d53360d9bf64f4b9aa70aabf50df275126c0cad` | 420 |
 | D07 | box-fill 与 box-label 属性处理器 | `p2/D/07-box-handlers` | [PR #18](https://github.com/arcflute/svg-editor-phase2/pull/18) | 2026-12-15 18:44:33 | `5b810c30a5ca4220034d58b71446fdd94ec5a5a2` | 423 |
-| D08 | 完整契约、读回 ADR 与包边界核验 | `p2/D/08-box-acceptance` | 待创建 | 待回填（最早 19:04:33） | `8c2e54bfd188c1e2603711203a70e01e2da31978` / `f8d94f8f6b88b687c4b3ce557dd4e725ec2b51f2` | 427（另插件独立 6 项） |
+| D08 | 完整契约、读回 ADR 与包边界核验 | `p2/D/08-box-acceptance` | [PR #19](https://github.com/arcflute/svg-editor-phase2/pull/19) | 2026-12-15 19:05:10 | `8c2e54bfd188c1e2603711203a70e01e2da31978` / `f8d94f8f6b88b687c4b3ce557dd4e725ec2b51f2` | 427（另插件独立 6 项） |
 
-- D01 的 PR 目标为 `develop`；D02–D08 依次以上一 D 分支为目标。**截至最后核对，D01–D07 均 OPEN、未合并**；按规则须由组长/A 依序合并父项，之后把下一 PR 改指 `develop` 并复查差异，再由授权人决定合并。D 不合并、不清理父分支。
+- D01 的 PR 目标为 `develop`；D02–D08 依次以上一 D 分支为目标。**截至 2026-12-15 19:05（北京时间）查询，D01–D08（PR #11、#12、#14、#15、#16、#17、#18、#19）均 OPEN、未合并**；按规则须由组长/A 依序合并父项，之后把下一 PR 改指 `develop` 并复查差异，再由授权人决定合并。D 不合并、不清理父分支。
 - D 分支基于 Phase 2 起点/A01 线，**未包含 A04/A05 及 E 的实现**；与最新 `develop` 的集成差异、以及 E 端口/命令的真实接线，必须由 A 在合并和接入阶段处理并复核。当前堆叠 PR 的“可合并”只说明相对父分支无冲突，不等于集成验收通过。
-- 创建与回读时检查任务/提交状态均为 0；没有 CI 通过结果，也没有人工复核记录。D08 创建后追加回填提交并更新本表和顶部状态。
+- 创建与回读时检查任务/提交状态均为 0；没有 CI 通过结果，也没有人工复核记录。D08 PR #19 创建后已按要求追加回填提交并更新本表和顶部状态；最终 head 与回填校验结果见 PR #19 回读记录。
 
 ### 安装、运行与回归
 
