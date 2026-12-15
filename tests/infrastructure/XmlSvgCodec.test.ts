@@ -76,7 +76,7 @@ describe('SVG codec', () => {
     [wrap('<text x="0" y="0" font-size="20">hi</text>'), 'unknown attribute: font-size'],
     [wrap('<g style="fill: red"/>'), 'unknown attribute: style'],
     [wrap('<g onclick="bad()"/>'), 'unknown attribute: onclick'],
-    [wrap('<g data-kind="unknown"/>'), 'unsupported data-kind'],
+    [wrap('<rect x="0" y="0" width="1" height="2" data-kind="unknown"/>'), 'unsupported data-kind'],
     [wrap('<rect x="0" y="0" width="1" height="2"><g/></rect>'), 'not a container'],
     [wrap('<text x="0" y="0" text="attribute"/>'), 'XML text node'],
     [wrap('<g>unmodeled text</g>'), 'unexpected text'],

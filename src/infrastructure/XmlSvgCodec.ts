@@ -1,11 +1,19 @@
 import { SaxesParser } from 'saxes';
 import { ShapeFactory } from '../domain/ShapeFactory.js';
 import { SvgDocument } from '../domain/SvgDocument.js';
+import { DomainError } from '../domain/DomainError.js';
 import { InputError } from '../application/InputError.js';
 import type { Shape } from '../domain/Shape.js';
+import type { ShapeProvider } from '../domain/ShapeProvider.js';
+import type { ShapeReadContext } from '../domain/ShapeReadContext.js';
 import type { ShapeElement } from '../domain/ShapeElement.js';
 import type { SvgCodec } from '../application/SvgCodec.js';
 import type { XmlElement } from './XmlElement.js';
+
+interface ProviderSelection {
+  readonly provider: ShapeProvider;
+  readonly downgrade: string | undefined;
+}
 
 export class XmlSvgCodec implements SvgCodec {
   private static readonly namespace = 'http://www.w3.org/2000/svg';
@@ -40,7 +48,8 @@ export class XmlSvgCodec implements SvgCodec {
     const counters = new Map<string, number>();
     const warnings: string[] = [];
     const construct = (node: XmlElement): Shape => {
-      const description = this.factory.describe(node.name);
+      const dataKind = node.attributes['data-kind'];
+      const selection = this.selectProvider(node.name, dataKind);
       let id = node.attributes.id;
       if (id === undefined) {
         let number = counters.get(node.name) ?? 1;
@@ -49,26 +58,66 @@ export class XmlSvgCodec implements SvgCodec {
         reserved.add(id);
         warnings.push(`warning: assigned id ${id} to unnamed <${node.name}>`);
       }
-      const textParameter = description.parameters.find(parameter => parameter.kind === 'text');
-      const numbers = new Set(description.parameters.filter(parameter => parameter.kind === 'number').map(parameter => parameter.attribute));
-      numbers.add('stroke-width');
-      const attributes: Record<string, string | number> = Object.create(null) as Record<string, string | number>;
+      const rawAttributes: Record<string, string> = Object.create(null) as Record<string, string>;
       for (const [key, value] of Object.entries(node.attributes)) {
         if (key === 'id' || key === 'data-kind') continue;
-        if (key === textParameter?.attribute) throw new InputError(`text content must be an XML text node: ${id}`);
-        attributes[key] = numbers.has(key) ? this.number(value, key) : value;
+        rawAttributes[key] = value;
       }
-      if (textParameter !== undefined) attributes[textParameter.attribute] = node.text;
-      else if (node.text.trim() !== '') throw new InputError(`unexpected text in <${node.name}>`);
-      const shape = this.factory.create(node.name, id, attributes, node.children.map(construct));
-      if (node.attributes['data-kind'] !== undefined) {
-        if (!shape.isContainer || node.attributes['data-kind'] !== 'box') throw new InputError(`unsupported data-kind: ${node.attributes['data-kind']}`);
-        warnings.push(`warning: imported box ${id} as ordinary g`);
+      const children = node.children.map(construct);
+      let shape: Shape;
+      if (selection.provider.readElement !== undefined) {
+        const context: ShapeReadContext = Object.freeze({
+          id,
+          attributes: Object.freeze({ ...rawAttributes }),
+          text: node.text,
+          children: Object.freeze(children),
+        });
+        shape = selection.provider.readElement(context);
+      } else {
+        shape = this.readGeneric(selection.provider, node, id, rawAttributes, children);
+      }
+      if (selection.downgrade !== undefined) {
+        if (!shape.isContainer) throw new InputError(`unsupported data-kind: ${selection.downgrade}`);
+        warnings.push(`warning: imported ${selection.downgrade} ${id} as ordinary ${node.name}`);
       }
       return shape;
     };
     const document = new SvgDocument(width, height, root.children.map(construct));
     return Object.freeze({ document, warnings: Object.freeze(warnings) });
+  }
+
+  private selectProvider(elementName: string, dataKind: string | undefined): ProviderSelection {
+    if (dataKind !== undefined) {
+      if (dataKind.trim().length === 0) throw new InputError(`unsupported data-kind: ${dataKind}`);
+      const specialized = this.factory.xmlProvider(elementName, dataKind);
+      if (specialized !== undefined) return { provider: specialized, downgrade: undefined };
+      const plain = this.factory.xmlProvider(elementName);
+      if (plain === undefined) {
+        throw new DomainError('UNKNOWN_SHAPE_TYPE', `unknown shape type: ${elementName} (is the plugin loaded?)`);
+      }
+      return { provider: plain, downgrade: dataKind };
+    }
+    const provider = this.factory.xmlProvider(elementName);
+    if (provider === undefined) {
+      throw new DomainError('UNKNOWN_SHAPE_TYPE', `unknown shape type: ${elementName} (is the plugin loaded?)`);
+    }
+    return { provider, downgrade: undefined };
+  }
+
+  private readGeneric(provider: ShapeProvider, node: XmlElement, id: string,
+    rawAttributes: Readonly<Record<string, string>>, children: readonly Shape[]): Shape {
+    const description = this.factory.describe(provider.type);
+    const textParameter = description.parameters.find(parameter => parameter.kind === 'text');
+    const numbers = new Set(description.parameters.filter(parameter => parameter.kind === 'number').map(parameter => parameter.attribute));
+    numbers.add('stroke-width');
+    const attributes: Record<string, string | number> = Object.create(null) as Record<string, string | number>;
+    for (const [key, value] of Object.entries(rawAttributes)) {
+      if (key === textParameter?.attribute) throw new InputError(`text content must be an XML text node: ${id}`);
+      attributes[key] = numbers.has(key) ? this.number(value, key) : value;
+    }
+    if (textParameter !== undefined) attributes[textParameter.attribute] = node.text;
+    else if (node.text.trim() !== '') throw new InputError(`unexpected text in <${node.name}>`);
+    return this.factory.create(provider.type, id, attributes, children);
   }
 
   public encode(document: SvgDocument): string {
