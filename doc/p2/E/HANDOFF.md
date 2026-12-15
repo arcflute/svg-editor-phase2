@@ -1,6 +1,6 @@
 # E 组交接记录
 
-**当前进度**　LWJLYQ · E01 至 [E04 #7](https://github.com/arcflute/svg-editor-phase2/pull/7) 已通过本人验收。E05 独立星号插件已通过本地验证，[草稿 PR #8](https://github.com/arcflute/svg-editor-phase2/pull/8) 已创建，人工验收待本人确认。E06 尚未开始。
+**当前进度**　LWJLYQ · E01 至 [E04 #7](https://github.com/arcflute/svg-editor-phase2/pull/7) 已通过本人验收。E05 独立星号插件已通过本地验证，[草稿 PR #8](https://github.com/arcflute/svg-editor-phase2/pull/8) 已创建，成员本人验收通过。下一步为 E06 类型标签和总交接。
 
 ## E01 · set 的属性处理器匹配与冲突拒绝
 
@@ -280,4 +280,4 @@ macOS arm64，Node.js 22.24.0，npm 10.9.9。以下命令在仓库根目录运�
 
 **集成顺序**　组长先按 #3、#4、#6、#7 的依赖顺序合入。每次父项合入后将对应子 PR 改指 `develop` 并复核差异。保留本插件原始分支和实现提交，勿将 E05 合回 E04。A 在 `src/bootstrap/main.ts` 的装配处先激活插件，再按注册顺序把同一实例传给 E04 观察列表和 E03 渲染端。示例见 `tests/p2/E/starEditor.ts`。默认 CLI 未启用该插件，正式代码装配与配置装配的两份接入证明待 A 协调。临时宿主验证仅覆盖上述场景。
 
-**待本人确认**　请 LWJLYQ 复跑包内测试、专项测试和演示，核对保存点、失败保留以及标记向祖先传播的规则。确认后再开始 E06。
+**本人验收（LWJLYQ）**　成员本人已确认 E05 的 3 项独立测试和 11 项专项测试全部通过，星号演示符合预期，认可按保存内容判断修改状态及向祖先传播的设计。
