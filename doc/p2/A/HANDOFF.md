@@ -1,6 +1,6 @@
 # A 组长交接
 
-**当前状态**　A04 代码装配入口、测试和两轮自审已完成，PR 待创建回填。组长本人验收与 ChatGPT 独立审核均待确认。未合并，未开始 A05。
+**当前状态**　A04 代码装配入口、测试和两轮自审已完成，[PR #10](https://github.com/arcflute/svg-editor-phase2/pull/10) 已创建，目标为 `develop`。组长本人验收与 ChatGPT 独立审核均待确认。未合并，未开始 A05。
 
 ## A03-R1 提交时的记录
 
@@ -294,7 +294,8 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | 
 - A（组长）从核实的 `origin/develop` 新建 `p2/A/04-code-assembly`，目标 `develop`。父基线为 #5 实际合并提交 `70630e6e9586424b36b06e951933dc75559e15ef`，开工时其后无新增提交。依赖的 A02、A03 已合入，无其他成员分支依赖。
 - 实现与测试 [`892937d81605ebc600dad602c2e03bb90db7738b`](https://github.com/arcflute/svg-editor-phase2/commit/892937d81605ebc600dad602c2e03bb90db7738b)。只新增 `src/bootstrap/assembleCodePlugins.ts`、`tests/bootstrap/assembleCodePlugins.test.ts`，更新 `doc/p2/A/HANDOFF.md`。
 - 上一项 [PR #5](https://github.com/arcflute/svg-editor-phase2/pull/5) 创建于北京时间 2026-12-14 22:04:14。两库全部状态 PR 按本人筛选，最早可于 2026-12-14 22:24:14 创建本次 PR。
-- 本次 PR 链接、创建时间和下一次最早允许时间待创建后回填。
+- [PR #10](https://github.com/arcflute/svg-editor-phase2/pull/10) 创建于北京时间 2026-12-15 15:40:37（GitHub `2026-12-15T07:40:37Z`）。按此次创建时间加 1200 秒，本人下次最早可于北京时间 2026-12-15 16:00:37 新建 PR。
+- 创建后首次回读为 OPEN、非草稿，分支与目标一致，初始 head `07a200c51dcf52253a663cc34a7f51afe6272b1c`。GitHub 三份文件的对象 ID 均与本地一致。检查任务和提交状态各 0 项，汇总 `pending`，未取得 CI 通过结果。
 
 ### 组合根调用约定
 
