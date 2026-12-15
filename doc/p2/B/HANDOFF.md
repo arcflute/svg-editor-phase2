@@ -1,6 +1,6 @@
 # B · VS Code 扩展与指标工具交接
 
-**当前进度**　B01 的 9 项自动化测试、类型检查、编译和 VS Code 桌面端文件标记验证均已通过。[PR #21](https://github.com/arcflute/svg-editor-phase2/pull/21) 已创建，等待组长审核。下一项为 B02 大纲层级与 id。
+**当前进度**　[B01 #21](https://github.com/arcflute/svg-editor-phase2/pull/21) 已提交。B02 大纲层级与 id 已实现，15 项测试通过，待创建 PR。
 
 ## B01 · SVG 文件标记及过滤
 
@@ -58,3 +58,39 @@ code --new-window --extensionDevelopmentPath="$($PWD.Path)" .\tests\fixtures
 | 编译入口与仓库样例 | 用模拟的 VS Code 注册接口加载编译入口，读取仓库 `examples/` 中的真实文件状态，验证注册与释放。仅 `demo.svg`、`flowchart.svg`、`other.svg` 返回标记，另外六项无标记 |
 
 本步仅处理 `file:` 资源，文件链接按其目标类型判断。路径失效或无法取得文件状态时跳过该项。远程、虚拟资源和 Web 扩展宿主不在本步支持范围内。若界面没有显示徽章，先检查 `explorer.decorations.badges`。
+
+## B02 · SVG 原生大纲层级与 id
+
+| 项目 | 记录 |
+| --- | --- |
+| 成员与分支 | cyy251（B），`p2/B/02-svg-outline`，暂以 `p2/B/01-svg-marker` 为目标，最终合入 `develop` |
+| 父分支基线 | `adb095dea85560c842e8901099213b54d28a79a5`，含 B01 的 PR 记录 |
+| 实现提交 | `da178e6605d487bb728a4bfc571d9c9756c71ee7`，共 7 个扩展文件 |
+| 上一条 PR | [B01 #21](https://github.com/arcflute/svg-editor-phase2/pull/21)，北京时间 2026-12-16 00:44:42 创建 |
+| 最早新建时间 | 北京时间 2026-12-16 01:04:42。准备交接时核对了两个项目仓库，cyy251 的最新 PR 为 #21 |
+| 本次 PR | 待创建后回填链接和北京时间 |
+
+**合并顺序**　B02 复用 B01 的扩展入口和独立包。请先合并 #21，再将 B02 的目标改为 `develop`，核对差异仅含本步扩展与交接变更后再合并。改目标前保留 B01 分支。
+
+### 接口与文件
+
+- [扩展入口](../../../extensions/svg-outline/src/extension.ts) 保留 B01 文件装饰，通过 `languages.registerDocumentSymbolProvider` 注册本地 SVG 文档符号提供器，文件扩展名忽略大小写。
+- [SvgDocumentSymbolProvider](../../../extensions/svg-outline/src/SvgDocumentSymbolProvider.ts) 的 `provideDocumentSymbols(document)` 从 `document.getText()` 读取当前文本，按开闭标签维护父子关系，向原生大纲返回 `DocumentSymbol[]`。有非空 id 时显示 `标签名#id`，否则只显示标签名。
+- 扩展的 `package.json` 与 `package-lock.json` 增加运行时依赖 `saxes@6.0.0`。安装步骤见[扩展 README](../../../extensions/svg-outline/README.md)，另附[单元测试](../../../extensions/svg-outline/tests/SvgDocumentSymbolProvider.test.ts)和[样例 SVG](../../../extensions/svg-outline/tests/fixtures/outline.svg)。
+
+### 复现与核查
+
+在仓库根目录使用 PowerShell 执行以下命令。
+
+```powershell
+Set-Location .\extensions\svg-outline
+npm.cmd ci
+npm.cmd run check
+code --new-window --extensionDevelopmentPath="$($PWD.Path)" .\tests\fixtures
+```
+
+- 本机类型检查和编译通过，Vitest 共 2 个测试文件、15 项通过（大纲 6 项、文件标记回归 9 项）。独立副本在 Node 22.15.0 与 24.21.0 下也通过检查。
+- 在扩展开发宿主中以文本方式打开 `outline.svg`。实际观察到 `svg` 根节点、`g#flow` 下两个同名 `rect` 和分组外的 `circle#end`。单元测试另核对了 `g#start` 下的 `rect#box` 与无 id 的 `text`。
+- AI 建议按源码顺序向父节点的 `children` 追加元素。用两个同名兄弟验证没有按名称去重，用自闭合元素验证后续节点仍属于原父级。单元测试替代 VS Code 宿主接口，XML 解析使用真实的 `saxes`。通过模拟宿主加载编译入口，核对仓库 `demo.svg`、`flowchart.svg`、`other.svg` 的层级和顺序，分别得到 6、9、8 个元素。
+
+本步提供行级范围，无新增 CLI 接口或跨成员联调依赖。下一步 B03 验证精确源码定位与选择范围，编辑刷新及残缺 XML 恢复留待 B04 验收。
