@@ -1,6 +1,6 @@
 # B · VS Code 扩展与指标工具交接
 
-**当前进度**　[B01 #21](https://github.com/arcflute/svg-editor-phase2/pull/21) 已提交。B02 大纲层级与 id 已实现，15 项测试通过，待创建 PR。
+**当前进度**　[B01 #21](https://github.com/arcflute/svg-editor-phase2/pull/21) 和 [B02 #22](https://github.com/arcflute/svg-editor-phase2/pull/22) 均已提交。B02 本地 15 项测试通过，下一步为 B03 大纲源码定位。
 
 ## B01 · SVG 文件标记及过滤
 
@@ -68,7 +68,9 @@ code --new-window --extensionDevelopmentPath="$($PWD.Path)" .\tests\fixtures
 | 实现提交 | `da178e6605d487bb728a4bfc571d9c9756c71ee7`，共 7 个扩展文件 |
 | 上一条 PR | [B01 #21](https://github.com/arcflute/svg-editor-phase2/pull/21)，北京时间 2026-12-16 00:44:42 创建 |
 | 最早新建时间 | 北京时间 2026-12-16 01:04:42。准备交接时核对了两个项目仓库，cyy251 的最新 PR 为 #21 |
-| 本次 PR | 待创建后回填链接和北京时间 |
+| 本次 PR | [#22](https://github.com/arcflute/svg-editor-phase2/pull/22) · 2026-12-16 01:54:52（北京时间），GitHub 创建时间为 `2026-12-15T17:54:52Z` |
+| 首次核对 | `p2/B/02-svg-outline` → `p2/B/01-svg-marker`，分支头为 `27985f41ceba0286c5df0856d0d5e7451462eebd`。创建时共 2 个提交，8 个变更文件，含本交接文档。PR 处于 Open，分支无冲突，GitHub 未运行自动检查 |
+| 下次最早新建 PR | 按 #22 创建时间加 20 分钟，为 2026-12-16 02:14:52（北京时间）。新建前复核本人在两个项目仓库的最新记录 |
 
 **合并顺序**　B02 复用 B01 的扩展入口和独立包。请先合并 #21，再将 B02 的目标改为 `develop`，核对差异仅含本步扩展与交接变更后再合并。改目标前保留 B01 分支。
 
