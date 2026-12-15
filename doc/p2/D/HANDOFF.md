@@ -1,6 +1,6 @@
 # D 组交接记录
 
-**当前进度**　chinacodeking（jhcoding）· D04 已完成实现与测试，本地复验通过，PR 待创建（基于 D03 分支）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、D03 [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14) 仍开放。下一步 D05。
+**当前进度**　chinacodeking（jhcoding）· D04 已完成实现与测试，本地复验通过，[PR #15](https://github.com/arcflute/svg-editor-phase2/pull/15) 已创建（暂以 D03 分支为依赖目标）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、D03 [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14) 仍开放。下一步 D05。
 
 ## D01 · 通用 ShapeProvider 注册、构造与参数描述
 
@@ -232,8 +232,9 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' 'create text t1 20 45 "你�
 | 实现及测试提交 | [`046633b093c8006552ece5955db40807ed0206e3`](https://github.com/arcflute/svg-editor-phase2/commit/046633b093c8006552ece5955db40807ed0206e3) |
 | 依赖及顺序 | 依赖 D01/D02/D03（[PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、[PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、[PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14)）；合并顺序依次为 #11 → #12 → #14 → 本 PR。 |
 | 上一 PR 与最早时间 | 上一 PR 为 [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14)，创建于 2026-12-15 16:54:53（北京时间）；最早可于 2026-12-15 17:14:53（北京时间）新建本 PR。以下均为北京时间（UTC+8）。 |
-| 本次 PR 与创建时间 | 待创建（创建后回填编号、URL、GitHub `created_at`、目标分支与下次最早时间）。 |
-| 下次最早新建 PR | 本次创建时间加 1200 秒（创建后回填）。 |
+| 本次 PR 与创建时间 | [PR #15](https://github.com/arcflute/svg-editor-phase2/pull/15) · 2026-12-15 17:15:26（UTC+8，GitHub `created_at` 为 `2026-12-15T09:15:26Z`），目标分支暂为 `p2/D/03-xml-readback`。 |
+| 创建后回读 | OPEN、非草稿；`p2/D/03-xml-readback` ← `p2/D/04-structure-guards`；创建时 head 为 `cce4c317175e49f9c37abaf16233dbd39954d904`；4 个变更文件含 `doc/p2/D/HANDOFF.md`；检查任务 0 项、提交状态 0 项（未取得 CI 通过结果）。父 PR 合入后须改指 `develop` 并复查差异。 |
+| 下次最早新建 PR | 2026-12-15 17:35:26（UTC+8）；新建前须再次分页查询两仓库本人全部状态 PR。 |
 | 修改文件 | `src/domain/TreeNode.ts`、`tests/p2/D/GuardedGroup.ts`（新增）、`tests/p2/D/StructureProtection.test.ts`（新增）、本文件。 |
 
 ### 行为、接口与接入
