@@ -2,7 +2,7 @@
   "name": "svg-outline",
   "displayName": "SVG Outline",
   "version": "1.0.0",
-  "description": "在 VS Code 资源管理器中为本地 SVG 文件显示 [] 标记。",
+  "description": "为本地 SVG 文件显示 [] 标记，在 VS Code 大纲中展示元素层级和 id。",
   "publisher": "cyy251",
   "private": true,
   "type": "module",
@@ -26,5 +26,8 @@
     "typescript": "5.9.3",
     "vite": "8.3.5",
     "vitest": "5.0.5"
+  },
+  "dependencies": {
+    "saxes": "6.0.0"
   }
 }
