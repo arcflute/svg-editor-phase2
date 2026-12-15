@@ -1,6 +1,6 @@
 # D 组交接记录
 
-**当前进度**　chinacodeking（jhcoding）· D06 已完成实现与测试，本地复验通过，[PR #17](https://github.com/arcflute/svg-editor-phase2/pull/17) 已创建（暂以 D05 分支为依赖目标）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、D03 [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14)、D04 [PR #15](https://github.com/arcflute/svg-editor-phase2/pull/15)、D05 [PR #16](https://github.com/arcflute/svg-editor-phase2/pull/16) 仍开放。下一步 D07。
+**当前进度**　chinacodeking（jhcoding）· D07 已完成实现与测试，本地复验通过，PR 待创建（基于 D06 分支）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、D03 [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14)、D04 [PR #15](https://github.com/arcflute/svg-editor-phase2/pull/15)、D05 [PR #16](https://github.com/arcflute/svg-editor-phase2/pull/16)、D06 [PR #17](https://github.com/arcflute/svg-editor-phase2/pull/17) 仍开放。下一步 D08。
 
 ## D01 · 通用 ShapeProvider 注册、构造与参数描述
 
@@ -399,3 +399,59 @@ git diff --check
 
 - A 的 `ShapeProvider` 运行时守卫需接受 `displayKind`、`dataKind`、`readElement`；插件包当前入口仍为 TS 源并相对导入内核，最终公共导出/构建路径由 A 收口，D08 做独立包边界核验。
 - D07 将在同一插件包注册 `box-fill`、`box-label` 处理器，更新 manifest 的 `attributes`；D08 补完整契约测试、读回 ADR、独立包验收与总交接。
+
+## D07 · box-fill 与 box-label 属性处理器
+
+| 项目 | 记录 |
+|---|---|
+| 成员与角色 | chinacodeking（jhcoding），角色 D |
+| 分支与目标 | `p2/D/07-box-handlers` → `p2/D/06-box-xml`（依赖链暂指向 D06 分支；父 PR 合入后改指 `develop` 并复查差异） |
+| 父基线 | `3c1b3a4df303faa0208f711c7af84f15e601e4d6`（D06 分支 head） |
+| 实现及测试提交 | [`5b810c30a5ca4220034d58b71446fdd94ec5a5a2`](https://github.com/arcflute/svg-editor-phase2/commit/5b810c30a5ca4220034d58b71446fdd94ec5a5a2) |
+| 依赖及顺序 | 依赖 D01–D06（PR #11、#12、#14、#15、#16、#17）；合并顺序依次为 #11 → #12 → #14 → #15 → #16 → #17 → 本 PR。 |
+| 上一 PR 与最早时间 | 上一 PR 为 [PR #17](https://github.com/arcflute/svg-editor-phase2/pull/17)，创建于 2026-12-15 18:23:53（北京时间）；最早可于 2026-12-15 18:43:53（北京时间）新建本 PR。以下均为北京时间（UTC+8）。 |
+| 本次 PR 与创建时间 | 待创建（创建后回填编号、URL、GitHub `created_at`、目标分支与下次最早时间）。 |
+| 下次最早新建 PR | 本次创建时间加 1200 秒（创建后回填）。 |
+| 修改文件 | `plugins/box/package.json`、`plugins/box/src/index.ts`、`plugins/box/src/AttributePorts.ts`（新增）、`BoxFillHandler.ts`（新增）、`BoxLabelHandler.ts`（新增）、`tests/p2/D/BoxAttributeHandlers.test.ts`（新增）、`tests/p2/D/BoxPackage.test.ts`（激活用例扩展）、本文件。 |
+
+### 行为、接口与接入
+
+- `index.ts` 默认导出的同步 `activate` 现在注册三个 fresh 实例：`shapes/box`（`BoxProvider`）、`attributes/box-fill`（`BoxFillHandler`）、`attributes/box-label`（`BoxLabelHandler`）。`plugins/box/package.json` 的 `contributes` 同步为 `shapes: ["box"]` 与 `attributes: ["box-fill", "box-label"]`，与注册完全一致。
+- [BoxFillHandler.ts](../../../plugins/box/src/BoxFillHandler.ts) 仅在 `target.kind === 'box'` 且属性为 `fill` 时匹配；`apply` 只调用候选文档公开端口 `edit.setAllowed("<id>-rect", "fill", value)`。[BoxLabelHandler.ts](../../../plugins/box/src/BoxLabelHandler.ts) 仅在逻辑 kind 为 `box` 且属性为 `label` 时匹配；`apply` 只调用 `edit.setAllowed("<id>-label", "text", value)`。处理器只使用逻辑 kind（忽略 `displayKind`），不调用 `find`、不重新进入顶层 `set`、不创建独立历史；目标缺 id 时抛错，候选端口抛错原样传播，不回退普通属性处理。
+- [AttributePorts.ts](../../../plugins/box/src/AttributePorts.ts) 是 v4 `NodeInfo` / `EditPort` / `AttributeHandler` 的最小结构镜像，供当前独立分支类型检查和假端口测试；A 在最终接线时应把插件实例绑定到 E 的真实公开端口与校验守卫，不引入对 E 内部实现的依赖。E 负责候选文档匹配、冲突拒绝、失败回滚和单一 undo 单元；本步未修改 E 或共享命令。
+
+### 验证与复现
+
+环境同前：Windows 11、Node.js v22.24.0、npm 10.9.9、Vitest 5.0.5。未修改根依赖或锁文件。
+
+| 检查 | 实际结果 |
+|---|---|
+| `npm run typecheck` | 退出 0 |
+| `npm test -- tests/p2/D/BoxAttributeHandlers.test.ts tests/p2/D/BoxPackage.test.ts --reporter=verbose` | 2 文件 9/9 通过 |
+| `npm test` | 28 文件 423/423 通过（D06 基线 27 文件 420 项） |
+| `npm run build` | 退出 0 |
+| `git diff --check` | 退出 0 |
+| 编译入口兼容冒烟 | 退出 0，stderr 0 字节；未加载 box 时 stdout SHA-256 仍为 `0f77f2465a0738b0a3f01c134920bfa98828206738eb3cfc21a81cdc2efa2663` |
+
+复现命令：
+
+```sh
+npm run typecheck
+npm test -- tests/p2/D/BoxAttributeHandlers.test.ts tests/p2/D/BoxPackage.test.ts --reporter=verbose
+npm test
+npm run build
+git diff --check
+```
+
+新增 3 项属性处理器测试覆盖：仅按逻辑 kind 匹配 fill/label 并忽略显示类型；在假 `EditPort` 上分别把 fill/label 写入派生 rect/text 且不调用 `find`；候选端口抛错原样传播、box 目标缺 id 时拒绝。激活用例更新为验证三类 fresh 注册实例和名称顺序。
+
+### AI 建议、复查与人工确认
+
+- AI 核对了 E 的 v4 端口形状与本插件的结构声明，确认 `handles`/`apply` 的参数和返回值兼容；用读取即抛错的 `find` 和会抛错的 `setAllowed` 验证处理器只做唯一的候选子件写入且不吞错。对无 id 的 box 目标增加显式失败，避免拼出 `null-rect`/`null-label`。
+- 当前真实 CLI 的 `set` 仍未接入 E 的 `AttributeHandlers`（A/C/E 最终装配时接入）；本步按任务要求用假端口独立验证，不修改他人代码。
+- **成员本人（chinacodeking）人工复核待确认**；以上为 AI 在本机实际执行的结果。
+
+### 待联调与下一步
+
+- A 需将插件的三注册项（形状与两个属性处理器）通过公共端口/守卫与实际宿主绑定；当前插件 `package.json` 入口仍指向 TS 源并使用相对内核导入，公共导出/构建路径待收口。
+- D08 将补完整 box 契约测试（属性处理器与真实候选文档的对接由 A/E 联调）、读回 ADR、插件独立包验证、manifest/注册一致性与总交接索引。
