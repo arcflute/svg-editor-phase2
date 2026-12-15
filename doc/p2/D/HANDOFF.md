@@ -1,6 +1,6 @@
 # D 组交接记录
 
-**当前进度**　chinacodeking（jhcoding）· D03 已完成实现与测试，本地复验通过，PR 待创建（基于 D02 分支）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11) 与 D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12) 仍开放。下一步 D04。
+**当前进度**　chinacodeking（jhcoding）· D03 已完成实现与测试，本地复验通过，[PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14) 已创建（暂以 D02 分支为依赖目标）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11) 与 D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12) 仍开放。下一步 D04。
 
 ## D01 · 通用 ShapeProvider 注册、构造与参数描述
 
@@ -170,8 +170,9 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' 'create text t1 20 45 "你�
 | 实现及测试提交 | [`fbc0e143e9a74cfc443e52f8a2c27678bb24e32a`](https://github.com/arcflute/svg-editor-phase2/commit/fbc0e143e9a74cfc443e52f8a2c27678bb24e32a) |
 | 依赖及顺序 | 依赖 D01/D02（[PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、[PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)）；合并顺序为先 #11、再 #12、再本 PR。 |
 | 上一 PR 与最早时间 | 上一 PR 为 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)，创建于 2026-12-15 16:34:32（北京时间）；最早可于 2026-12-15 16:54:32（北京时间）新建本 PR。以下均为北京时间（UTC+8）。 |
-| 本次 PR 与创建时间 | 待创建（创建后回填编号、URL、GitHub `created_at`、目标分支与下次最早时间）。 |
-| 下次最早新建 PR | 本次创建时间加 1200 秒（创建后回填）。 |
+| 本次 PR 与创建时间 | [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14) · 2026-12-15 16:54:53（UTC+8，GitHub `created_at` 为 `2026-12-15T08:54:53Z`），目标分支暂为 `p2/D/02-default-shapes`。 |
+| 创建后回读 | OPEN、非草稿；`p2/D/02-default-shapes` ← `p2/D/03-xml-readback`；创建时 head 为 `2632cf7d3e78f5ef0a9d6aaf6a911571517f0512`；8 个变更文件含 `doc/p2/D/HANDOFF.md`；检查任务 0 项、提交状态 0 项（未取得 CI 通过结果）。父 PR 合入后须改指 `develop` 并复查差异。 |
+| 下次最早新建 PR | 2026-12-15 17:14:53（UTC+8）；新建前须再次分页查询两仓库本人全部状态 PR。 |
 | 修改文件 | `src/domain/ShapeReadContext.ts`（新增）、`ShapeProvider.ts`、`ShapeFactory.ts`、`src/infrastructure/XmlSvgCodec.ts`、`tests/infrastructure/XmlSvgCodec.test.ts`、`tests/p2/D/BadgeProvider.ts`（新增）、`tests/p2/D/XmlProviderReadback.test.ts`（新增）、本文件。 |
 
 ### 行为、接口与接入
