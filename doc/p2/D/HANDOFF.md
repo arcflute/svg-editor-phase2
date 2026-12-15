@@ -1,6 +1,6 @@
 # D 组交接记录
 
-**当前进度**　chinacodeking（jhcoding）· D07 已完成实现与测试，本地复验通过，[PR #18](https://github.com/arcflute/svg-editor-phase2/pull/18) 已创建（暂以 D06 分支为依赖目标）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、D03 [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14)、D04 [PR #15](https://github.com/arcflute/svg-editor-phase2/pull/15)、D05 [PR #16](https://github.com/arcflute/svg-editor-phase2/pull/16)、D06 [PR #17](https://github.com/arcflute/svg-editor-phase2/pull/17) 仍开放。下一步 D08。
+**当前进度**　chinacodeking（jhcoding）· D01–D08 均已实现，本机复验通过；D08 分支 `p2/D/08-box-acceptance` 已完成本地提交，PR 待创建（暂以 D07 分支为依赖目标）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、D03 [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14)、D04 [PR #15](https://github.com/arcflute/svg-editor-phase2/pull/15)、D05 [PR #16](https://github.com/arcflute/svg-editor-phase2/pull/16)、D06 [PR #17](https://github.com/arcflute/svg-editor-phase2/pull/17)、D07 [PR #18](https://github.com/arcflute/svg-editor-phase2/pull/18) 仍开放且未合并。A 接入证明与成员本人人工复核待后续完成。
 
 ## D01 · 通用 ShapeProvider 注册、构造与参数描述
 
@@ -456,3 +456,144 @@ git diff --check
 
 - A 需将插件的三注册项（形状与两个属性处理器）通过公共端口/守卫与实际宿主绑定；当前插件 `package.json` 入口仍指向 TS 源并使用相对内核导入，公共导出/构建路径待收口。
 - D08 将补完整 box 契约测试（属性处理器与真实候选文档的对接由 A/E 联调）、读回 ADR、插件独立包验证、manifest/注册一致性与总交接索引。
+
+## D08 · box 完整契约、读回 ADR 与包边界核验
+
+| 项目 | 记录 |
+|---|---|
+| 成员与角色 | chinacodeking（jhcoding），角色 D |
+| 分支与目标 | `p2/D/08-box-acceptance` → `p2/D/07-box-handlers`（依赖链最后一步；父 PR 合入后改指 `develop` 并复查差异） |
+| 父基线 | `c8deccee2a5e558bab7073f540641c77ff678ff5`（D07 分支 head，含 PR #18 回填） |
+| 实现、测试与文档提交 | [`8c2e54bfd188c1e2603711203a70e01e2da31978`](https://github.com/arcflute/svg-editor-phase2/commit/8c2e54bfd188c1e2603711203a70e01e2da31978)（独立包测试/配置/锁文件、ADR、D08 契约测试与 root manifest 核对）；补充契约用例 [`f8d94f8f6b88b687c4b3ce557dd4e725ec2b51f2`](https://github.com/arcflute/svg-editor-phase2/commit/f8d94f8f6b88b687c4b3ce557dd4e725ec2b51f2)（整体缩放及 undo） |
+| 依赖及顺序 | 依赖 D01–D07（[PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、[#12](https://github.com/arcflute/svg-editor-phase2/pull/12)、[#14](https://github.com/arcflute/svg-editor-phase2/pull/14)、[#15](https://github.com/arcflute/svg-editor-phase2/pull/15)、[#16](https://github.com/arcflute/svg-editor-phase2/pull/16)、[#17](https://github.com/arcflute/svg-editor-phase2/pull/17)、[#18](https://github.com/arcflute/svg-editor-phase2/pull/18)）；合并顺序依次为 #11 → #12 → #14 → #15 → #16 → #17 → #18 → 本 PR。 |
+| 上一 PR 与最早时间 | 上一 PR 为 [PR #18](https://github.com/arcflute/svg-editor-phase2/pull/18)，创建于 2026-12-15 18:44:33（北京时间）；最早可于 2026-12-15 19:04:33（北京时间）新建本 PR。以下均为北京时间（UTC+8）。 |
+| 本次 PR 与创建时间 | 待创建（创建后回填编号、URL、GitHub `created_at`、目标分支）。 |
+| 下次最早新建 PR | 不适用（D08 为角色 D 最后一步，无后续 D PR）。 |
+| 修改文件 | `plugins/box/package.json`、`plugins/box/package-lock.json`（新增）、`plugins/box/tsconfig.json`（新增）、`plugins/box/README.md`（新增）、`plugins/box/test/activation.test.ts`（新增）、`plugins/box/test/contract.test.ts`（新增）；`tests/p2/D/BoxContract.test.ts`（新增）、`tests/p2/D/BoxPackage.test.ts`（manifest 核对）；`doc/p2/D/ADR-01-box-readback.md`（新增）；本文件。 |
+
+### 最终交付与包边界
+
+- 新增 [ADR-01-box-readback.md](ADR-01-box-readback.md)，正式记录序列化身份、无插件降级、有插件时的必要子件、损坏拒绝（选择拒绝而非降级）、重复 ID、失败原子性及其影响。
+- 新增 [BoxContract.test.ts](../../../tests/p2/D/BoxContract.test.ts)：整体删除/克隆/嵌套子节点保护与 ID 复用；放大后派生子件同步变化且一次 undo 还原；通过 EditorSession + 内存 store 完成真实 `save`/`read` 后仍为受保护 `Box` 实例；后续读到损坏 box 时保持原文档与默认路径。
+- `BoxPackage.test.ts` 的激活用例增加对 `plugins/box/package.json` 的读取，核对 manifest `contributes` 与实际注册名一致；插件独立测试也做同样的核对。
+- `plugins/box` 现在具备独立 npm 配置：本地 `tsconfig.json`、`node:test` + `tsx` 测试脚本、devDependencies（`@types/node`、`tsx`、`typescript`）与锁文件；[README.md](../../../plugins/box/README.md) 记录独立命令、接入要点与当前边界。`npm --prefix plugins/box ci` 实测安装 6 个包，类型检查与 6 项独立测试通过。独立测试只依赖本包、内核 `src/domain` 公开类/类型与测试内替身，不依赖其他插件或宿主装配。
+- 包边界静态核验：`plugins/box/src` 的内核导入全部指向 `src/domain/*`；未导入 `src/bootstrap`、`src/host`、`src/registry`、其他插件或 E 的实现；`src/` 内无 `plugin-shape-box`、`plugins/box`、`data-kind="box"` 或 `kind='box'` 的硬编码引用。`AttributePorts.ts` 仍为 v4 `NodeInfo`/`EditPort`/`AttributeHandler` 的最小结构镜像，等待 A/E 提供公共端口并接线。
+- 未修改根依赖或根锁文件；`plugins/box/node_modules` 由忽略规则排除，没有提交。
+
+### 验证与复现
+
+环境：Windows 11、Node.js v22.24.0、npm 10.9.9、Vitest 5.0.5。以下均为本机实际执行结果。
+
+| 检查 | 实际结果 |
+|---|---|
+| `npm run typecheck`（根） | 退出 0 |
+| `npm test -- tests/p2/D/BoxContract.test.ts --reporter=verbose` | 1 文件 4/4 通过 |
+| `npm test`（根全量） | 29 文件 427/427 通过（D07 基线 28 文件 423 项；D 新增 8 个测试文件累计 34 项） |
+| `npm run build` | 退出 0 |
+| 编译入口兼容冒烟 | 退出 0，stderr 0 字节；未加载 box 时 stdout SHA-256 仍为 `0f77f2465a0738b0a3f01c134920bfa98828206738eb3cfc21a81cdc2efa2663` |
+| `npm --prefix plugins/box ci` | 退出 0（added 6 packages） |
+| `npm --prefix plugins/box run typecheck` | 退出 0 |
+| `npm --prefix plugins/box test` | 6/6 通过（激活/清单 3 项 + 契约/端口 3 项） |
+| `git diff --check` | 退出 0 |
+| 包边界 `git grep` 检查 | 仅见 `plugins/box` → `src/domain` 导入；内核 `src/` 无 box/插件引用；无宿主/其他插件交叉导入 |
+
+复现命令：
+
+```sh
+npm run typecheck
+npm test -- tests/p2/D/BoxContract.test.ts --reporter=verbose
+npm test
+npm run build
+git diff --check
+npm --prefix plugins/box ci
+npm --prefix plugins/box run typecheck
+npm --prefix plugins/box test
+```
+
+### AI 建议、复查与人工确认
+
+- AI 复查了整体操作覆盖缺口，补上“整体缩放 + undo”契约测试；复核了独立包测试运行时（Node `node:test` + `tsx`，不依赖根 `node_modules`）、锁文件可重建安装、manifest 与注册一致性及导入边界。
+- 包入口仍是 `src/index.ts`，内核导入为相对路径，公共导出/构建/加载方式是本步明确留下的 A 接入项；本机未能在真实配置装配和代码装配中加载 box 插件，也未运行带真实 `AttributeHandlers`/`SetCommand`/CLI 的 box 全流程。该缺口不由本地测试替代或宣称通过。
+- **成员本人（chinacodeking）人工复核待确认**；以上全部为 AI 在本机实际执行的结果，没有人工复现记录，也没有 CI 检查结果。
+
+### 待联调与下一步
+
+- 创建 D08 PR 并回填链接/时间；随后进入 A 接入证明与团队验收阶段。
+- A 需完成 ShapeProvider 运行时守卫/公共导出、插件在代码与配置两种装配中的加载、E 真实端口与 `AttributeHandlers` 事务接线、共享命令逻辑类型摘要、双装配一致性与 §6.1 B 端到端验收；清单见下文“A 接入证明清单”。
+
+## D 组最终交接与验收索引
+
+### PR 索引（堆叠依赖链）
+
+| 步骤 | 主题 | 分支 | PR | 创建时间（UTC+8） | 实现及测试提交 | 全量测试通过数 |
+|---|---|---|---|---|---|---|
+| D01 | 通用 ShapeProvider 注册、构造与参数描述 | `p2/D/01-shape-provider` | [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11) | 2026-12-15 16:14:09 | `e782315f9f60240426428f15a9435dc1c5ddc3cc` | 398 |
+| D02 | 六种默认图形迁移为显式 ShapeProvider | `p2/D/02-default-shapes` | [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12) | 2026-12-15 16:34:32 | `98bbe5264a35e2d44e29567f928d9112ec4af2f8` | 401 |
+| D03 | 通用 XML 识别、读回与降级 | `p2/D/03-xml-readback` | [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14) | 2026-12-15 16:54:53 | `fbc0e143e9a74cfc443e52f8a2c27678bb24e32a` | 406 |
+| D04 | 通用子树 ID 检查与结构保护 | `p2/D/04-structure-guards` | [PR #15](https://github.com/arcflute/svg-editor-phase2/pull/15) | 2026-12-15 17:15:26 | `046633b093c8006552ece5955db40807ed0206e3` | 409 |
+| D05 | box 包的构造、派生 ID 与整体操作 | `p2/D/05-box-package` | [PR #16](https://github.com/arcflute/svg-editor-phase2/pull/16) | 2026-12-15 17:35:59 | `b215d4efa10e00117c584429f402dee9fb36611f` | 415 |
+| D06 | box 序列化、读回与损坏拒绝 | `p2/D/06-box-xml` | [PR #17](https://github.com/arcflute/svg-editor-phase2/pull/17) | 2026-12-15 18:23:53 | `5d53360d9bf64f4b9aa70aabf50df275126c0cad` | 420 |
+| D07 | box-fill 与 box-label 属性处理器 | `p2/D/07-box-handlers` | [PR #18](https://github.com/arcflute/svg-editor-phase2/pull/18) | 2026-12-15 18:44:33 | `5b810c30a5ca4220034d58b71446fdd94ec5a5a2` | 423 |
+| D08 | 完整契约、读回 ADR 与包边界核验 | `p2/D/08-box-acceptance` | 待创建 | 待回填（最早 19:04:33） | `8c2e54bfd188c1e2603711203a70e01e2da31978` / `f8d94f8f6b88b687c4b3ce557dd4e725ec2b51f2` | 427（另插件独立 6 项） |
+
+- D01 的 PR 目标为 `develop`；D02–D08 依次以上一 D 分支为目标。**截至最后核对，D01–D07 均 OPEN、未合并**；按规则须由组长/A 依序合并父项，之后把下一 PR 改指 `develop` 并复查差异，再由授权人决定合并。D 不合并、不清理父分支。
+- D 分支基于 Phase 2 起点/A01 线，**未包含 A04/A05 及 E 的实现**；与最新 `develop` 的集成差异、以及 E 端口/命令的真实接线，必须由 A 在合并和接入阶段处理并复核。当前堆叠 PR 的“可合并”只说明相对父分支无冲突，不等于集成验收通过。
+- 创建与回读时检查任务/提交状态均为 0；没有 CI 通过结果，也没有人工复核记录。D08 创建后追加回填提交并更新本表和顶部状态。
+
+### 安装、运行与回归
+
+环境：Windows 11、Node.js v22.24.0、npm 10.9.9、Vitest 5.0.5；使用仓库锁定的依赖，未使用系统 Node v24。根 `package.json`/`package-lock.json` 在 D 各步中未改变；`plugins/box` 自带的 devDependencies 与锁文件单独维护。
+
+```sh
+# 根工程（当前工作区已安装根 node_modules；全新环境可用 npm ci 复原）
+npm run typecheck
+npm test
+npm run build
+
+# box 插件独立包
+npm --prefix plugins/box ci
+npm --prefix plugins/box run typecheck
+npm --prefix plugins/box test
+```
+
+入口兼容冒烟：向 `node dist/bootstrap/main.js` 依次输入 `init`、`create rect r1 10 20 100 50 red`、`create text t1 20 45 "你好 SVG"`、`tree`、`help`，退出码 0、stderr 0 字节、stdout SHA-256 为 `0f77f2465a0738b0a3f01c134920bfa98828206738eb3cfc21a81cdc2efa2663`。该基线在 D01–D08 全程保持不变；它未加载 box 插件，因此不代表 box 集成 CLI 已验收。
+
+最终全量：根 29 个测试文件 427 项通过；独立插件 6 项通过；根与插件类型检查、根构建、`git diff --check` 均退出 0。
+
+### 需求覆盖与测试证据
+
+| 验收项 | 覆盖测试/证据 | 结果与边界 |
+|---|---|---|
+| 通用 ShapeProvider 注册、构造、参数描述、重复/非法拒绝 | `tests/p2/D/ShapeProvider.test.ts`、`DefaultShapeProviders.test.ts`、`XmlProviderReadback.test.ts` | 通过；未知类型/重复注册/非法声明走错误通道 |
+| 六种默认图形显式提供者与默认行为保持 | 默认提供者测试、根全量 427 项、入口哈希 | 通过；默认六图形与 19 命令基线未变 |
+| XML 通用识别、provider 读回、未知标记容器降级 | `XmlProviderReadback.test.ts`；D03 共享 XML 测试调整说明 | 通过；D03 将有意行为变化记录在本文件与 PR #14 |
+| 子树 ID 预检、失败原子性、重复 ID | D04 `StructureProtection.test.ts`、D05 ID 冲突用例、D06/D08 重复 ID 与损坏读入用例 | 通过；失败不留下不完整子树，原文档保持 |
+| box 构造、参数/默认样式、派生 rect/label ID 与位置 | `BoxPackage.test.ts`（创建、布局、CLI create 摘要） | 通过；默认填充/标签位置为原题样例推得的项目选择 |
+| 整体 move/scale/delete/group/嵌套/undo 与保护范围 | `BoxPackage.test.ts`、`BoxContract.test.ts`（含缩放+undo、仅保护必要子件、删除后 ID 复用） | 通过；真实 CLI 双装配待 A |
+| box 私有子件删除/移出/分组/ungroup 拒绝 | `BoxPackage.test.ts`、D04 通用钩子测试 | 通过；`cannot detach required child` / `cannot ungroup composite shape` |
+| 保存/读回、嵌套与额外子件、外层样式往返、确定性 XML | `BoxXml.test.ts`、`BoxContract.test.ts`（EditorSession + 内存 store） | 通过；显示为 `g` + `data-kind="box"`，读回为真实 `Box` |
+| 缺插件降级、损坏拒绝、缺件/错类型/杂散文本/未知属性 | `BoxXml.test.ts` | 通过；缺插件警告后普通 `g`；有插件选择拒绝整个读入 |
+| 读入失败时原文档/默认路径/会话保持 | `BoxXml.test.ts`、`BoxContract.test.ts` | 通过 |
+| box-fill/box-label 匹配、派生写入、失败传播 | `BoxAttributeHandlers.test.ts`、`plugins/box/test/contract.test.ts` | 通过；仅假端口/结构端口，真实 E 事务接入待 A |
+| AttributePorts 与 manifest/注册一致性、独立包 | `plugins/box/test/activation.test.ts`、root `BoxPackage.test.ts` manifest 断言、`npm --prefix plugins/box ...` | 通过；本地端口结构镜像与当前 TS 入口边界待 A 收口 |
+| 完整 §6.1 B CLI 场景、真实 `set`/树标签/统计/双装配 | 由 A 接入证明完成 | **未完成/待 A**；D 分支不含 A/E 最终装配，不能宣称通过 |
+
+### A 接入证明清单
+
+以下为 D 交接给 A/组长的最终接入项；完成后再由团队成员做总体验收：
+
+1. **公共导出与守卫**：导出/确认 `ShapeProvider`（含可选 `displayKind`、`dataKind`、`readElement`）、`ShapeReadContext`、`ShapeDescription`（含 `kind`）、`ShapeKinds.kindOf`，以及 `defaultShapeProviders()`/`registerDefaultShapes` 的最终公共路径；运行时守卫需接受并校验 box 的形状与属性注册。
+2. **双装配加载**：在代码装配与配置装配中都能加载 `@svgframe/plugin-shape-box` 默认导出的 `activate`，核对 `shapes: ["box"]` 与 `attributes: ["box-fill", "box-label"]`，并保持未配置时六图形/19 命令/错误与历史语义不变。当前包入口与相对内核导入需转为 A 的公共导出/构建或受支持加载方式。
+3. **类型与端口接线**：把 `ShapeKinds.kindOf` 注入 E 的树标签/属性处理端口，使 box 显示 `g` 但逻辑为 `box`；将 `BoxFillHandler`/`BoxLabelHandler` 绑定到 E 的真实 `AttributeHandler`/`EditPort`，替换插件内 `AttributePorts.ts` 的最小结构镜像；确保 `set` 的候选校验、冲突/缺子件失败、单一 undo 单元与无残留符合事务规则。
+4. **命令摘要**：D 的 `CreateCommand` 已输出 `box#… created (g#… + rect#… + text#…)`；shared `move`/`delete`/`scale`/`group` 等仍使用 `shape.type`，A/C 需用逻辑类型映射，才能完整复现 §6.1 B 的 `box#` 输出。
+5. **XML 端到端**：真实 CLI 加载 box 时 save/read 往返为受保护 `Box`；未加载时降级警告且再次保存无 `data-kind`；损坏 box 拒绝且不改活动文档/历史；重复 ID 拒绝。D03 的容器未知标记降级变化需同步团队文档。
+6. **验收场景**：在 A 的集成测试与真实 CLI 中复现 §6.1 B 的创建、分组、移动、`set fill`/`set label`、树/统计、save/read、undo/redo；给出 PR、测试名、实际输出与观察证据；若发现与 D 约定不一致，回写 D 交接或开修复 PR。
+
+### 已知限制、假设与待人工确认
+
+- **未完成 A 接入证明**：截至 D08，内核公共导出路径、模块加载/构建、E 真实端口与 `AttributeHandlers` 接线、共享命令逻辑类型摘要、CLI 双装配均未由 D 完成或验证；这是当前最大的验收缺口。
+- **逻辑/显示类型分离**：box 显示/序列化为 `g`，逻辑为 `box`；A/C/E 必须统一使用 `ShapeKinds.kindOf` 与 provider 身份，否则会出现树标签、`set` 匹配或命令摘要不一致。
+- **D03 行为变化**：未声明 `data-kind` 的容器从拒绝改为降级警告，共享 XML 测试已调整；这是支持插件未知类型降级的必然选择，需 A 纳入总文档。
+- **插件入口与类型端口**：`plugins/box` 当前入口为 TS 源、相对导入内核领域模块；`AttributePorts` 是本地结构镜像。独立测试通过 `tsx` 运行；最终生产加载/公共导出路径仍需 A 收口。
+- **项目选择/假设**：默认矩形填充 `#4a90d9`、标签坐标 `x+20, y+h/2+5`、必要子件为直接子节点且允许额外/嵌套子节点、损坏 box 选择拒绝而非降级；这些均来自题面样例或 D 的 ADR 决定，仍待成员/教师复核。
+- **验证性质**：所有命令在本机由 AI 执行（Windows、Node 22.24.0、npm 10.9.9、Vitest 5.0.5），没有 CI 检查通过记录，没有真实截图；**成员本人（chinacodeking）人工复核与关键用例复现待确认**。D 不合并 PR、不推送共享分支、不改写历史。
