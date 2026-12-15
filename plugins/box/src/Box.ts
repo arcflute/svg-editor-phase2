@@ -2,10 +2,13 @@ import { DomainError } from '../../../src/domain/DomainError.js';
 import { Group } from '../../../src/domain/Group.js';
 import type { Shape } from '../../../src/domain/Shape.js';
 import type { ShapeDescription } from '../../../src/domain/ShapeDescription.js';
+import type { ShapeElement } from '../../../src/domain/ShapeElement.js';
 import type { ShapeStyle } from '../../../src/domain/ShapeStyle.js';
 
 /** Composite box: displays as g, has logical kind box, and protects its required parts. */
 export class Box extends Group {
+  public static readonly kind = 'box';
+
   public constructor(id: string, children: readonly Shape[] = [], style: ShapeStyle = {}) {
     super(id, children, style);
   }
@@ -15,7 +18,15 @@ export class Box extends Group {
   }
 
   public override describe(): ShapeDescription {
-    return Object.freeze({ ...super.describe(), kind: 'box' });
+    return Object.freeze({ ...super.describe(), kind: Box.kind });
+  }
+
+  public override toElement(): ShapeElement {
+    const element = super.toElement();
+    return Object.freeze({
+      ...element,
+      attributes: Object.freeze({ ...element.attributes, 'data-kind': Box.kind }),
+    });
   }
 
   protected override assertCanDetachChild(childId: string): void {
