@@ -1,6 +1,6 @@
 # D 组交接记录
 
-**当前进度**　chinacodeking（jhcoding）· D02 已完成实现与测试，本地复验通过，PR 待创建（依赖 D01 分支）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11) 已创建、开放。下一步 D03。
+**当前进度**　chinacodeking（jhcoding）· D02 已完成实现与测试，本地复验通过，[PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12) 已创建（暂以 D01 分支为依赖目标）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11) 仍开放。下一步 D03。
 
 ## D01 · 通用 ShapeProvider 注册、构造与参数描述
 
@@ -103,8 +103,9 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' 'create text t1 20 45 "你�
 | 实现及测试提交 | [`98bbe5264a35e2d44e29567f928d9112ec4af2f8`](https://github.com/arcflute/svg-editor-phase2/commit/98bbe5264a35e2d44e29567f928d9112ec4af2f8) |
 | 依赖及顺序 | 依赖 D01 的 `ShapeProvider`/`ShapeFactory` 接口；须先合入 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)。D01 尚未合入，故本 PR 暂以 D01 分支为目标。 |
 | 上一 PR 与最早时间 | 上一 PR 为 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)，创建于 2026-12-15 16:14:09（北京时间）；加 1200 秒后最早可于 2026-12-15 16:34:09（北京时间）新建本 PR。以下均为北京时间（UTC+8）。 |
-| 本次 PR 与创建时间 | 待创建（创建后回填编号、URL、GitHub `created_at`、目标分支与下次最早时间）。 |
-| 下次最早新建 PR | 本次创建时间加 1200 秒（创建后回填）。 |
+| 本次 PR 与创建时间 | [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12) · 2026-12-15 16:34:32（UTC+8，GitHub `created_at` 为 `2026-12-15T08:34:32Z`），目标分支暂为 `p2/D/01-shape-provider`。 |
+| 创建后回读 | OPEN、非草稿；`p2/D/01-shape-provider` ← `p2/D/02-default-shapes`；创建时 head 为 `f5de1eb2aaa9213a58665b2d422983eecabf6ed7`；11 个变更文件含 `doc/p2/D/HANDOFF.md`；检查任务 0 项、提交状态 0 项（未取得 CI 通过结果）。D01 合入后须把本 PR 改指 `develop` 并复查差异。 |
+| 下次最早新建 PR | 2026-12-15 16:54:32（UTC+8）；新建前须再次分页查询两仓库本人全部状态 PR。 |
 | 修改文件 | `src/domain/ShapeFactory.ts`、新增的 `BuiltinShapeProvider.ts`、`RectProvider.ts`、`CircleProvider.ts`、`EllipseProvider.ts`、`LineProvider.ts`、`TextProvider.ts`、`GroupProvider.ts`、`defaultShapes.ts`、`tests/p2/D/DefaultShapeProviders.test.ts`、本文件。 |
 
 ### 行为、接口与接入
