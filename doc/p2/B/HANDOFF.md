@@ -1,0 +1,58 @@
+# B · VS Code 扩展与指标工具交接
+
+**当前进度**　B01 的 9 项自动化测试、类型检查、编译和 VS Code 桌面端文件标记验证均已通过。待创建 B01 PR 并回填链接和实际创建时间。核实 PR 后，下一项为 B02 大纲层级与 id。
+
+## B01 · SVG 文件标记及过滤
+
+| 项目 | 记录 |
+| --- | --- |
+| 成员与分支 | cyy251（B），`p2/B/01-svg-marker` → `develop` |
+| 基线 | [A01 #1](https://github.com/arcflute/svg-editor-phase2/pull/1) 合并提交 `1cdd4c231d9ecf05c8f7e09989fc2a2ddbfc0558` |
+| 实现提交 | `d0e58e7680e7deb12f048379cc812df6bf847b9e`，共 11 个扩展文件 |
+| 依赖与顺序 | A01 已合入，无待合并的依赖 PR。扩展可独立运行 |
+| 上一条 PR 与最早允许时间 | 2026-12-16（北京时间）创建前核对了两个项目仓库的全部状态。未查到 cyy251 的历史 PR，首次创建无需等待 |
+| 本次 PR | 待创建后回填 GitHub 链接与创建时间（北京时间） |
+
+### 功能与接入
+
+在 VS Code 桌面版资源管理器中，给本地 SVG 文件加上 `[]`，扩展名忽略大小写。目录和其他类型的文件不显示该标记。请求标记只查询文件状态，保留原文件名和内容。
+
+- [扩展入口](../../../extensions/svg-outline/src/extension.ts) 在 `onStartupFinished` 后由宿主调用 `activate(context)`，通过 `window.registerFileDecorationProvider` 注册提供器，将注册句柄交给 `context.subscriptions` 回收。
+- [文件装饰提供器](../../../extensions/svg-outline/src/SvgFileDecorationProvider.ts) 接收 `provideFileDecoration(uri)` 调用。例如本地 `example.svg` 返回 `{ badge: '[]', tooltip: 'SVG 文件', propagate: false }`，目录 `folder.svg` 返回 `undefined`。
+- [扩展目录](../../../extensions/svg-outline/) 内包含独立 npm 清单及锁文件、两份 TypeScript 配置、入口与提供器、[测试和样例](../../../extensions/svg-outline/tests/)及[运行说明](../../../extensions/svg-outline/README.md)。组长可单独验证并合入，无需修改 CLI 的装配入口。
+
+### 本人复现与验收
+
+在 Windows x64 的 PowerShell 中从仓库根目录进入扩展目录。使用 Node.js 24.21.0、npm 11.19.0，安装锁定依赖后执行以下命令。
+
+```powershell
+Set-Location .\extensions\svg-outline
+npm.cmd run check
+code --new-window --extensionDevelopmentPath="$($PWD.Path)" .\tests\fixtures
+```
+
+本机检查通过，Vitest 显示 1 个测试文件和 9 项测试全部通过，随后 TypeScript 编译正常结束。扩展开发宿主中打开 `fixtures`，展开 `folder.svg`，在欢迎页仍打开时观察资源管理器。
+
+| 资源 | 预期 | 实际观察 |
+| --- | --- | --- |
+| `example.svg` | 显示标记 | 显示 `[]` |
+| `folder.svg/child.SVG` | 大写后缀也显示标记 | 显示 `[]` |
+| `folder.svg` 目录 | 跳过目录 | 无 `[]` |
+| `notes.txt` | 跳过文本文件 | 无 `[]` |
+
+本人提供的测试终端和扩展开发宿主截图支持以上记录。截图中同时出现的 `U` 是 Git 的未跟踪标识。公开演示截图按 B05 计划整理。
+
+### AI 建议与核查
+
+文件名后缀无法区分 `folder.svg` 目录和 SVG 文件。实现采用后缀预筛选，等待 `stat` 返回文件状态后用 `isFile()` 判断类型，并关闭对父级的标记传播。用同后缀目录及其中的 `child.SVG` 对照验证，只有子文件显示标记。自动化测试还比较了多次请求前后的文件名和文件字节。
+
+### 独立验证与边界
+
+| 检查 | 结果 |
+| --- | --- |
+| 独立目录复装 | 使用已填充的 npm 缓存执行 `npm.cmd ci --offline --ignore-scripts --no-audit --no-fund`，安装成功 |
+| Node 22.15.0 | 分别执行本地 `tsc --noEmit -p tsconfig.json`、`vitest run tests`、`tsc -p tsconfig.build.json`，类型检查、9 项测试和编译通过 |
+| Node 24.21.0 | `npm.cmd run check` 通过 |
+| 编译入口与仓库样例 | 用模拟的 VS Code 注册接口加载编译入口，读取仓库 `examples/` 中的真实文件状态，验证注册与释放。仅 `demo.svg`、`flowchart.svg`、`other.svg` 返回标记，另外六项无标记 |
+
+本步仅处理 `file:` 资源，文件链接按其目标类型判断。路径失效或无法取得文件状态时跳过该项。远程、虚拟资源和 Web 扩展宿主不在本步支持范围内。若界面没有显示徽章，先检查 `explorer.decorations.badges`。
