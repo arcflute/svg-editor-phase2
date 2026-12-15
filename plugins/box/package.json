@@ -14,6 +14,10 @@
   "contributes": {
     "shapes": [
       "box"
+    ],
+    "attributes": [
+      "box-fill",
+      "box-label"
     ]
   }
 }

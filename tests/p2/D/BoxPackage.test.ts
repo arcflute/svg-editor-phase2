@@ -8,9 +8,10 @@ import { ShapeFactory } from '../../../src/domain/ShapeFactory.js';
 import { ShapeKinds } from '../../../src/domain/ShapeKinds.js';
 import { Text } from '../../../src/domain/Text.js';
 import { defaultShapeProviders } from '../../../src/domain/defaultShapes.js';
-import type { ShapeProvider } from '../../../src/domain/ShapeProvider.js';
 import boxPlugin from '../../../plugins/box/src/index.js';
 import { Box } from '../../../plugins/box/src/Box.js';
+import { BoxFillHandler } from '../../../plugins/box/src/BoxFillHandler.js';
+import { BoxLabelHandler } from '../../../plugins/box/src/BoxLabelHandler.js';
 import { BoxProvider } from '../../../plugins/box/src/BoxProvider.js';
 
 function boxEditor() {
@@ -21,15 +22,22 @@ function boxEditor() {
   return { factory, session, run: (line: string) => dispatcher.execute(tokenizer.tokenize(line)) };
 }
 
-it('activates the plugin as a fresh shapes/box provider registration', () => {
-  const registrations: Array<{ category: string; name: string; implementation: ShapeProvider }> = [];
-  boxPlugin.activate({ register: (category, name, implementation) => {
-    registrations.push({ category, name, implementation });
-  } });
-  expect(registrations).toHaveLength(1);
-  expect(registrations[0]?.category).toBe('shapes');
-  expect(registrations[0]?.name).toBe('box');
+it('activates the plugin as shapes/box and both attribute handlers', () => {
+  const registrations: Array<{ category: string; name: string; implementation: unknown }> = [];
+  const context = {
+    register: (category: string, name: string, implementation: unknown): void => {
+      registrations.push({ category, name, implementation });
+    },
+  };
+  boxPlugin.activate(context);
+  expect(registrations.map(({ category, name }) => [category, name])).toEqual([
+    ['shapes', 'box'],
+    ['attributes', 'box-fill'],
+    ['attributes', 'box-label'],
+  ]);
   expect(registrations[0]?.implementation).toBeInstanceOf(BoxProvider);
+  expect(registrations[1]?.implementation).toBeInstanceOf(BoxFillHandler);
+  expect(registrations[2]?.implementation).toBeInstanceOf(BoxLabelHandler);
 });
 
 it('creates a complete box subtree with the documented layout and logical kind', () => {
