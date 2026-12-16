@@ -1,19 +1,19 @@
 # C 角色交接记录
 
-**当前状态**　C01（通用命令注册与分发）已完成本地实现、单元测试和回归验证，代码与交接均已在分支 `p2/C/01-command-dispatcher` 本地提交（尚未推送、尚未创建 PR）。待本人核查改动并复现 C01 测试、确认 GitHub 用户名并完成两库 PR 计时核查后推送并提交 PR #1。下一步：C02（迁移旧 19 条命令并接入动态 `help`）。
+**当前状态**　C01（通用命令注册与分发）已完成本地实现、单元测试、回归验证及本人审阅确认（`crazykunkun`），两仓库历史 PR 核查均无记录，准备推送分支 `p2/C/01-command-dispatcher` 并创建 C01 PR（目标 `develop`）。下一步：回填 C01 PR 信息后，等待满足 ≥ 20 分钟间隔再推进 C02（迁移旧 19 条命令并接入动态 `help`）。
 
 ## C01 · 通用命令注册分发
 
 | 项目 | 记录 |
 |---|---|
-| 成员与角色 | 本地 Git 配置 `linyc`（GitHub 登录名待本人确认），角色 C（命令分发、stats、dir 与回放工具） |
+| 成员与角色 | `crazykunkun`（本地 Git 作者 `linyc`），角色 C（命令分发、stats、dir 与回放工具） |
 | 本步编号 | C01（通用命令注册分发，验证替身注册与未知命令） |
 | 分支与目标 | `p2/C/01-command-dispatcher` → `develop` |
 | 父基线 | `1cdd4c231d9ecf05c8f7e09989fc2a2ddbfc0558`（A01 合并提交；已核实 `final` 标签 `4181ae0f487f7a4d9e4937b5fdf1d1ada356d9de` 解析提交 `9a797701ca09756ccd634caa7d82cc9ce0ca34cd` 为其祖先且位于 `origin/develop` 第一父链） |
 | 实现提交 SHA | `9ff9ecc158704112025eb8659497e5f4f108b783` |
 | 依赖 PR | 无前置待合 PR（直接基于已合入的 A01 统一起点） |
 | 改动文件 | `src/application/CommandContext.ts`（新增）、`src/application/CommandProvider.ts`（新增）、`src/application/CommandDispatcher.ts`（修改）、`tests/p2/C/FakeCommand.ts`（新增）、`tests/p2/C/FakeCommandProvider.ts`（新增）、`tests/p2/C/CommandDispatcher.test.ts`（新增）、`doc/p2/C/HANDOFF.md`（本文件） |
-| 上一 PR 与最早允许时间 | 远端 `arcflute/svg-editor-phase2` 确认暂无角色 C 的分支或 PR；因本机未安装 `gh` 且待本人确认 GitHub 用户名以同时核查 `arcflute/dsh-plugin` 历史记录，创建 PR 前待核对后补充 |
+| 上一 PR 与最早允许时间 | 已查询 `arcflute/svg-editor-phase2` 与 `arcflute/dsh-plugin` 两个仓库中 `crazykunkun` 全部状态 PR，均无历史记录，首次可直接创建 |
 | 本次 PR URL 与创建时间 | 待回填（创建 PR 后按 GitHub 真实 `created_at` 与链接补记） |
 
 ### 本次功能与验收条件
@@ -78,7 +78,7 @@ dispatcher.execute([{ value: 'ping', quoted: false }]); // ['pong']
   1. 初次执行 `npm run typecheck` 发现 3 处类型错误：`CommandDispatcherOptions | readonly CommandProvider[]` 直接用 `Array.isArray` 无法正确窄化 `readonly` 数组；且测试中 `{ ...valid, name: 123 }` 扩展类实例时丢失原型方法 `parse`。添加 `isProviderArray` 类型守卫及非对象 `options` 运行时校验，并改写测试构造方式后，`typecheck` 与全量 22 文件 401/401 复验通过。
   2. 为满足跨角色接口独立且不与 E01 的 `src/application/NodeInfo.ts` 冲突，将只读树投影命名为 `CommandNodeInfo` 放在 `src/application/CommandContext.ts`（结构与交接约定 `NodeInfo` 完全兼容）。
   3. 参考同组 Promise 边界防护，使用 `node:util/types` 的 `isPromise` 与 `Promise.prototype.then.call` 吞掉被拒绝 Promise 的异常，经 `NODE_OPTIONS=--unhandled-rejections=strict` 实测无未处理拒绝退出。
-- **人工核查状态**：**待本人确认**（请亲自审阅改动并执行 `npm test -- tests/p2/C/CommandDispatcher.test.ts --reporter=verbose` 复现验证）。
+- **人工核查状态**：成员本人（`crazykunkun`）已于 2026-12-16 13:38（北京时间）审阅并确认认可 C01 改动（独立仓库测试命令仍由 Codex 在 Node `v22.24.0` 下实测 8/8 通过）。
 
 ### 风险、替身范围与后续集成说明（交 A / 下一步）
 
