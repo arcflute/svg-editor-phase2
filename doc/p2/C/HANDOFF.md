@@ -1,6 +1,6 @@
 # C 角色交接记录
 
-**当前状态**　C05（`tools/replay/` 黑盒字节比较器及自测）已完成本地实现、自测、根集成测试与真实 CLI 双运行字节比对验证，[PR #29](https://github.com/arcflute/svg-editor-phase2/pull/29) 已创建（`p2/C/05-replay-comparator` → `p2/C/04-dir-plugin`，`createdAt` 为北京时间 `2026-12-16 15:39:22`）并完成回填。待满 20 分钟间隔（不早于北京时间 `2026-12-16 15:59:22`）后进入最后一步 **C06**（三类回放素材、复现命令、扩展点/适配器总说明与完整交接汇总）。
+**当前状态**　角色 C 全部 6 个步骤（C01–C06）均已完成本地实现与全量验证。本步 **C06**（三类分离回放素材、复现命令、`Command` 扩展点与 `dir` 适配器核对清单及角色 C 最终总交接）实现提交为 `eed9d0ba0a0acf65968e41908e73892be26d6ce5`；PR 链接与真实创建时间**待回填**（前置 [PR #29](https://github.com/arcflute/svg-editor-phase2/pull/29) 创建于北京时间 `2026-12-16 15:39:22`，已核实满足 ≥ 20 分钟间隔）。
 
 ## C01 · 通用命令注册分发
 
@@ -360,3 +360,153 @@ node tools/replay/compare.mjs \
 
 - **替身与范围**：单空格/状态码差异测试使用 `node -e` 假入口验证；真实双入口比较（方式 A vs 方式 B `--config`）由 **C06** 先准备三类素材并以 `final`/单入口预验证，最终由 **A09** 传入真实双入口。
 - **下一步**：完成 C05 PR 创建与回填后，间隔 ≥ 20 分钟进入 **C06**（三类回放素材与最终总交接）。
+
+---
+
+## C06 · 三类回放素材、复现命令与总核对
+
+| 项目 | 记录 |
+|---|---|
+| 成员与角色 | `crazykunkun`（本地 Git 作者 `linyc`），角色 C（命令分发、stats、dir 与回放工具） |
+| 本步编号 | C06（三类回放素材与复现命令，核对适配器说明并完成角色 C 最终交接） |
+| 分支与目标 | `p2/C/06-replay-fixtures` → `p2/C/05-replay-comparator`（因 PR #29 尚未合入而连锁指向父分支；父链 PR #25 → #26 → #27 → #28 → #29 合入后再改指 `develop`） |
+| 父基线 | `c5a3e9d99ea0f5ac82e1d5638e546bea9fc8e1bb`（`p2/C/05-replay-comparator` 最终回填提交） |
+| 实现提交 SHA | `eed9d0ba0a0acf65968e41908e73892be26d6ce5` |
+| 依赖 PR | 连锁依赖 [PR #29](https://github.com/arcflute/svg-editor-phase2/pull/29)（及父链 #25 → #26 → #27 → #28） |
+| 改动文件 | `tools/replay/README.md`、`tools/replay/sessions/phase1-basic/{input.txt,fixture/other.svg,expected.stdout.txt,expected.stderr.txt,expected.md}`、`tools/replay/sessions/box-workflow/{input.txt,fixture/workdir.txt,expected.md}`、`tools/replay/sessions/new-commands/{input.txt,fixture/.hidden-note,fixture/demo.svg,fixture/docs/sample.svg,fixture/plugins/stub.txt,expected.md}`、`tests/p2/C/replayHarness.ts`、`tests/p2/C/ReplaySessions.test.ts`、`doc/p2/C/command-extension-and-adapter.md`、`doc/p2/C/HANDOFF.md` |
+| 上一 PR 与最早允许时间 | 已分页查询 `arcflute/svg-editor-phase2` 与 `arcflute/dsh-plugin` 中 `crazykunkun` 全部状态 PR；上一项 [#29](https://github.com/arcflute/svg-editor-phase2/pull/29) 创建于北京时间 `2026-12-16 15:39:22`（`2026-12-16T07:39:22Z`），本次最早允许时间 `2026-12-16 15:59:22`（已于 UTC `2026-12-16T08:08:32Z` 核实满足 ≥ 1200 秒，且 `dsh-plugin` 零记录） |
+| 本次 PR URL 与创建时间 | 待回填 |
+| 首次远端回读 | 待回填 |
+
+### 本次功能与验收条件
+
+1. 在 `tools/replay/sessions/` 新增三类**纯输入与预期/初始文件完全分离**的回放会话夹具：
+   - [phase1-basic](../../../tools/replay/sessions/phase1-basic/input.txt)：Phase 1 §6 兼容会话（420 字节纯命令与 `#` 注释），配套 [other.svg](../../../tools/replay/sessions/phase1-basic/fixture/other.svg)、实测捕获自 `refs/tags/final^{commit}`（`9a797701ca09756ccd634caa7d82cc9ce0ca34cd`）的 [expected.stdout.txt](../../../tools/replay/sessions/phase1-basic/expected.stdout.txt)（1079 字节）与 [expected.stderr.txt](../../../tools/replay/sessions/phase1-basic/expected.stderr.txt)（106 字节）及 [expected.md](../../../tools/replay/sessions/phase1-basic/expected.md)。
+   - [box-workflow](../../../tools/replay/sessions/box-workflow/input.txt)：Phase 1 §6.1 版本 B `box` 流程图纯输入，配套 [fixture/workdir.txt](../../../tools/replay/sessions/box-workflow/fixture/workdir.txt) 与 [expected.md](../../../tools/replay/sessions/box-workflow/expected.md)，供 A09 双装配验证与单空格差异检出。
+   - [new-commands](../../../tools/replay/sessions/new-commands/input.txt)：`stats` 与 `dir` 新增命令会话，配套固定只读工作目录夹具 [fixture/](../../../tools/replay/sessions/new-commands/fixture/)（`.hidden-note`、`demo.svg`、`docs/sample.svg`、`plugins/stub.txt`）与 [expected.md](../../../tools/replay/sessions/new-commands/expected.md)。
+2. 新增测试装配入口 [replayHarness.ts](../../../tests/p2/C/replayHarness.ts)（支持 `--disable-plugins` 与默认集成 `stats` + `dir`）及自动化验证套件 [ReplaySessions.test.ts](../../../tests/p2/C/ReplaySessions.test.ts)，并在 [tools/replay/README.md](../../../tools/replay/README.md) 补充完整复现命令与 A09 双入口指令。
+3. 新增专档 [command-extension-and-adapter.md](command-extension-and-adapter.md)，逐代码核对并交付「`Command` 扩展点清单」（接口、职责、内核调用文件名/函数名、实现、禁用行为、19 条违约报错对照）与「`dir` 适配器模式与格式/符号链接/双空格差异核对」。
+
+### 环境、真实测试命令与结果
+
+- 环境：macOS (`darwin arm64`)，Node.js `v22.24.0`（`npm 10.9.9`），Vitest `5.0.5`。
+
+| 检查项 | 命令 | 结果 | 状态 |
+|---|---|---|---|
+| `final`（`9a79770`）vs `dist/bootstrap/main.js` 真实回放比对 | `node tools/replay/compare.mjs --cmd-a-json ".../tmp/svg-final-verify/src/bootstrap/main.ts" --cmd-b-json ".../dist/bootstrap/main.js" --input .../phase1-basic/input.txt --fixture-dir .../phase1-basic/fixture --json` | 退出码 `0`（`MATCH`）；`stdout` 1079B SHA-256 `bac2812f71d13d18d60fd5870f18b37a9214ebfddf53dd729997317302893da2`，`stderr` 106B SHA-256 `fafb518382996d2465b20b0cc5d08906277464707621725505b4368bf26f1f89` | 通过 |
+| 比较器自带单元测试 | `node --test tools/replay/compare.test.mjs` | 5/5 通过 | 通过 |
+| `stats` / `dir` 独立插件包构建与测试 | `npm --prefix plugins/stats run typecheck && npm --prefix plugins/stats test` 与 `plugins/dir` | `stats` 6/6、`dir` 4/4 通过 | 通过 |
+| 角色 C 全量严格测试（C01–C06） | `NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/p2/C/ --reporter=verbose` | 6 文件 28/28 通过 | 通过 |
+| 根项目类型检查、全量测试与构建 | `npm run typecheck && npm test && npm run build` | 类型检查通过；27 文件 421/421 通过；构建退出码 0 | 通过 |
+| 真实命令行 `new-commands` 自比（`--mode a` vs `--mode b`） | `node tools/replay/compare.mjs ... --input .../new-commands/input.txt --fixture-dir .../new-commands/fixture` | 退出码 `0`（`MATCH`）；`stdout` 2218B（`sha256=d26a2ed6...`）、`stderr` 47B（`sha256=a71f3818...`）；夹具目录 4 项保持不变 | 通过 |
+| 差异空白与工作树干净检查 | `git diff --check && git worktree list` | 退出码 0；仅保留主工作树 | 通过 |
+| A07–A09 真实方式 A / 方式 B 宿主联调与接入证明 | — | — | 待组长在 A07–A09 执行 |
+
+### AI 建议核查与人工确认
+
+- **AI 建议与检查核对**：
+  1. 用临时分离工作树真实执行 `refs/tags/final^{commit}` 获取 `phase1-basic` 预期流，并与当前 `dist/bootstrap/main.js` 逐字节比对（zero-diff），避免手写预期换行符或提示符偏差。
+  2. 测试装配 `tests/p2/C/replayHarness.ts` 放在 `tests/p2/C/` 下，使 `tools/replay/` 保持零 `src/`/`plugins/` 耦合、可黑盒接收任意双命令。
+  3. 逐行核对 `CommandDispatcher.ts`、`CliShell.ts`、`defaultCommands.ts`、`DirCommand.ts` 与 `NodeDirectoryAdapter.ts` 后编写 `command-extension-and-adapter.md`，确保每个文件名、函数名、报错字面量和空格规则均与实际源码一致。
+- **人工核查状态**：**待本人确认**（本步由定时任务自动执行并验证；本人核验命令见文末总交接「人工核查与交接结论」）。
+
+---
+
+## 角色 C 最终总交接汇总
+
+### 1. 角色 C 完整 PR 索引与推荐合并顺序
+
+- 仓库：`https://github.com/arcflute/svg-editor-phase2`
+- 共同父基线：`1cdd4c231d9ecf05c8f7e09989fc2a2ddbfc0558`（A01 合并提交，已核实 `final^{commit}` `9a797701ca09756ccd634caa7d82cc9ce0ca34cd` 为其祖先）
+- 合并策略：角色 C 采用单线连锁分支；组长 A 应按 **`#25 → #26 → #27 → #28 → #29 → #<C06>`** 顺序合并。每次父 PR 合入 `develop` 后，将下一 PR 的 `--base` 改指 `develop` 并复查差异再继续合并。`plugins/stats`（PR #27）与 `plugins/dir`（PR #28）需由**组长在后续集成步骤制作方式 A / 方式 B 独立接入证明**。
+
+| 步骤 | 功能范围 | 分支 → 当前目标 | PR 链接（GitHub） | 真实 `createdAt`（UTC+8 / UTC） | 实现 SHA | 备注 |
+|---|---|---|---|---|---|---|
+| C01 | 通用命令注册分发、`Command` 核心端口与替身验证 | `p2/C/01-command-dispatcher` → `develop` | [#25](https://github.com/arcflute/svg-editor-phase2/pull/25) | `2026-12-16 13:44:15` (`05:44:15Z`) | `9ff9ecc158704112025eb8659497e5f4f108b783` | 已人工确认 |
+| C02 | 拆分 19 条内置命令并接入动态 `help` 与 `registerDefaultCommands` | `p2/C/02-builtin-commands` → `p2/C/01-command-dispatcher` | [#26](https://github.com/arcflute/svg-editor-phase2/pull/26) | `2026-12-16 14:13:21` (`06:13:21Z`) | `2cbaa17ca412908e7794c71234c419e97a89a760` | 父合入后改指 `develop` |
+| C03 | 独立插件包 `plugins/stats`（只读 DFS、`containers`、历史不变） | `p2/C/03-stats-plugin` → `p2/C/02-builtin-commands` | [#27](https://github.com/arcflute/svg-editor-phase2/pull/27) | `2026-12-16 14:42:18` (`06:42:18Z`) | `1d9ab07483b2f137ac0fc6b34e12ca6f637e4f1e` | 待组长制作接入证明 |
+| C04 | 独立插件包 `plugins/dir`（`DirectoryPort` 适配器与真实临时目录） | `p2/C/04-dir-plugin` → `p2/C/03-stats-plugin` | [#28](https://github.com/arcflute/svg-editor-phase2/pull/28) | `2026-12-16 15:10:30` (`07:10:30Z`) | `deae629a62724dccc87e2d1e5e2a574c39831470` | 待组长制作接入证明 |
+| C05 | 黑盒字节比较器 `tools/replay/` 及单空格/退出码自测 | `p2/C/05-replay-comparator` → `p2/C/04-dir-plugin` | [#29](https://github.com/arcflute/svg-editor-phase2/pull/29) | `2026-12-16 15:39:22` (`07:39:22Z`) | `be96ce2f41b2608a3d12d3aad082407eb4a064bf` | 无第三方依赖 ESM |
+| C06 | 三类纯输入回放素材、复现命令、总文档核对与交接汇总 | `p2/C/06-replay-fixtures` → `p2/C/05-replay-comparator` | 待回填 | 待回填 | `eed9d0ba0a0acf65968e41908e73892be26d6ce5` | 本步（角色 C 终步） |
+
+### 2. 环境要求、完整安装、构建与启动命令
+
+- 运行环境约束：严格使用 **Node.js `>=22.15.0 <23`（实测 `v22.24.0`）** 与 **npm `10+`**；注意系统若默认指向 Node 24 会导致 `readline` 无尾随换行测试触发 `ERR_USE_AFTER_CLOSE`。
+
+```sh
+# 1. 根目录依赖安装、类型检查、测试、构建与 CLI 启动
+npm ci
+npm run typecheck
+npm test
+npm run build
+node dist/bootstrap/main.js   # 或开发态：npm run cli
+
+# 2. 独立命令插件包安装、类型检查、构建与单测
+npm --prefix plugins/stats ci && npm --prefix plugins/stats run typecheck && npm --prefix plugins/stats test
+npm --prefix plugins/dir ci   && npm --prefix plugins/dir run typecheck   && npm --prefix plugins/dir test
+
+# 3. 仅构建插件产物（供方式 B 按 ./plugins/<name> -> dist/index.js 加载）
+npm --prefix plugins/stats run build
+npm --prefix plugins/dir run build
+
+# 4. 黑盒字节比较器与三类会话回放示例
+node --test tools/replay/compare.test.mjs
+node tools/replay/compare.mjs \
+  --cmd-a "node dist/bootstrap/main.js" \
+  --cmd-b "node --import ./node_modules/tsx/dist/loader.mjs ./tests/p2/C/replayHarness.ts --disable-plugins" \
+  --input tools/replay/sessions/phase1-basic/input.txt \
+  --fixture-dir tools/replay/sessions/phase1-basic/fixture
+```
+
+### 3. 角色 C 最终测试矩阵（C06 实现提交上真实全量执行）
+
+| 测试范围 | 真实执行命令 | 实测结果 | 状态 |
+|---|---|---|---|
+| 根类型检查 | `npm run typecheck` | 退出码 0，无诊断 | 通过 |
+| 根项目全量 Vitest 回归（含已有 21 文件 + 角色 C 新增 6 文件） | `npm test` | 27 测试文件 **421/421** 用例全通过（`0` 跳过/`0` 失败） | 通过 |
+| 角色 C 专项严格模式（拒绝未处理 Promise Rejection） | `NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/p2/C/ --reporter=verbose` | 6 文件 **28/28** 通过（C01 8 + C02 5 + C03 4 + C04 3 + C05 4 + C06 4） | 通过 |
+| 根生产构建 | `npm run build` | 退出码 0，生成 `dist/` | 通过 |
+| `plugins/stats` 独立包检查 | `npm --prefix plugins/stats run typecheck && npm --prefix plugins/stats test` | 类型检查 0；`node:test` **6/6** 通过 | 通过 |
+| `plugins/dir` 独立包检查 | `npm --prefix plugins/dir run typecheck && npm --prefix plugins/dir test` | 类型检查 0；`node:test` **4/4** 通过（含真实 `mkdtempSync` + 软链/断链） | 通过 |
+| `tools/replay` 自测 | `node --test tools/replay/compare.test.mjs` | **5/5** 通过（单空格/尾空格/CRLF/状态码/防日志污染） | 通过 |
+| `final`（`9a79770`）逐字节基线核对 | `tools/replay/compare.mjs` 对照 `final` 与 `dist/bootstrap/main.js` 运行 `phase1-basic` | `MATCH`（退出 0；`stdout` 1079B SHA-256 `bac2812f...`；`stderr` 106B SHA-256 `fafb5183...`） | 通过 |
+| `new-commands` 实机回放（`--mode a` vs `--mode b`） | `tools/replay/compare.mjs` 运行 `replayHarness.ts` | `MATCH`（退出 0；`stdout` 2218B、`stderr` 47B；夹具 4 项未变） | 通过 |
+| A07–A09 宿主加载与 `box` 全插件双装配联调 | 待 A 接入 D/E 插件与宿主启动入口后执行 `tools/replay/compare.mjs` | — | 待 A07–A09 联调 |
+
+### 4. CLI 扩展点与 `dir` 适配器专项交接摘要
+
+详细代码逐行核对清单见 [command-extension-and-adapter.md](command-extension-and-adapter.md)，要点如下：
+
+- **扩展点接口与调用链**：内核在 [CommandProvider.ts](../../../src/application/CommandProvider.ts) 与 [CommandContext.ts](../../../src/application/CommandContext.ts) 定义 `CommandProvider`、`CommandExecutable`、`CommandParseContext`、`CommandExecutionContext`、`CommandNodeInfo`；由 [CliShell.ts](../../../src/cli/CliShell.ts) 的 `CliShell.run` 调用 [CommandDispatcher.ts](../../../src/application/CommandDispatcher.ts) 的 `execute` → `executeProvider` → `parseWithScopedContext` / `runWithScopedContext` 分发执行；默认 19 条命令通过 [defaultCommands.ts](../../../src/application/defaultCommands.ts) 的 `defaultCommandProviders` / `registerDefaultCommands` 装配，其中 `help` 从 `context.commands()` 与 `context.shapes()` 动态读取元数据。
+- **禁用行为**：不加载可选插件或过滤特定命令后，`help` 不显示对应命令，执行时报 `error: unknown command: <name>`；禁用全部可选插件运行 `phase1-basic` 时与 `final` 逐字节相等。
+- **违约报错**：注册期校验非对象/空字段/非法 `requiresDocument`/非函数 `parse`/重名并抛 `InputError`（共 10 类启动检验）；执行期拦截未知命令、无文档调用 `requiresDocument: true`、异步 Promise/thenable 返回值（吞掉 rejection）、非法可执行对象或非字符串数组返回值、及作用域上下文提前关闭后的滞后调用（共 9 类运行时检验，完整报错表见 [command-extension-and-adapter.md](command-extension-and-adapter.md)）。
+- **`dir` 适配器模式与策略**：`DirectoryPort`（Target）← `NodeDirectoryAdapter`（Adapter，适配 `node:fs` `readdirSync(..., { withFileTypes: true })` + `process.cwd()` Adaptee）← `DirCommand` / `DirCommandProvider`（Client）。符号链接不追踪目标统一显示 `[LINK]  <name>`，特殊文件显示 `[OTHER]  <name>`；按正文规则所有标记后统一**两个空格**（已显式说明与题面样例 `[FILE] demo.svg` 单空格的差异）。
+
+### 5. 已知限制、替身边界与组长 A07–A09 集成指引
+
+1. **未触及他人或共享收口文件（符合角色分工）**：角色 C 全程未改动 `src/bootstrap/main.ts`、`src/application/EditorSession.ts`、`SetCommand.ts`、`TreeCommand.ts`、`HelpCommand.ts`、`CreateCommand.ts`、根 `package.json` 或 `plugins.config.json`。
+2. **A07 接线清单（交组长 A）**：
+   - 将 `src/host/PluginHost.ts` 中 `Validators['commands']` 绑定为 `CommandProvider` 运行时校验器；
+   - 在组合根依次调用 `registerDefaultCommands(...)`（若需支持禁用品类可过滤）与代码/配置加载出的插件 `CommandProvider` 列表；
+   - 提供 `readRoot` 回调将真实 `SvgDocument`（含 D 的逻辑类型 `box` 与 `container: true`）映射为 `CommandNodeInfo`（当前 C 的 `StatsPlugin.test.ts` 与 `replayHarness.ts` 暂由测试适配器完成该映射，其中对 `box` 的识别待 D 合入后由 A 统一读取逻辑类型映射）；
+   - 若 `SetCommand` / `TreeCommand` 在 A07 需接收 E 的 `AttributeHandlers` / `TreeDecorators`，可在 A 侧修改 `src/application/defaultCommands.ts` 对应两行 `parse` 传参或提供包装工厂。
+3. **A08 独立接入证明提醒（交组长 A）**：启用方式 B 加载 `./plugins/stats` 与 `./plugins/dir` 前须各自执行 `npm --prefix plugins/<name> ci && npm --prefix plugins/<name> run build` 生成 `dist/index.js`；证明时注意保留独立 PR 历史链与同一父提交 `P` 下的代码/配置对照。
+4. **A09 双装配回放**：直接使用 `tools/replay/compare.mjs` 与 `tools/replay/sessions/{phase1-basic,box-workflow,new-commands}` 三组夹具即可执行黑白盒验证；`box-workflow` 需等 D（`box`）与 E（`box-type`、`modified-star`）合入后完成真实双入口实测。
+
+### 6. 人工核查与交接结论
+
+- **人工核查状态**：
+  - `C01`（PR #25）：**已由成员 `crazykunkun` 本人审阅确认**（`2026-12-16 13:38`）。
+  - `C02`–`C06`（PR #26–#29 及本步 C06 PR）：由定时任务按计划自动执行并完成实测，当前均为**待本人确认**。成员本人可在仓库根目录切换 Node `22.24.0` 一次性复跑角色 C 全套检验：
+
+```sh
+PATH="/Users/tomato/.nvm/versions/node/v22.24.0/bin:$PATH" bash -lc '
+  npm --prefix plugins/stats test &&
+  npm --prefix plugins/dir test &&
+  node --test tools/replay/compare.test.mjs &&
+  NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/p2/C/ --reporter=verbose &&
+  npm run typecheck && npm run build
+'
+```
+
+- **交接结论**：角色 C 已按 [lab2-C/PLAN.md](../../../lab2-C/PLAN.md) 与 [lab2-C/AGENTS.md](../../../lab2-C/AGENTS.md) 交付全部 6 项独立功能、双插件包、黑盒比较器、三类分离回放素材及完整核对文档；除需跨角色合并后进行的 A07 组合根接线、A08 独立接入证明及 A09 真插件双装配联调外，角色 C 范围工作已全部就绪并交接组长 A 收口。
