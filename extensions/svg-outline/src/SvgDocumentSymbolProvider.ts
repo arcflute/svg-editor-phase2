@@ -1,13 +1,28 @@
 import { SaxesParser } from 'saxes';
-import { DocumentSymbol, Range, SymbolKind, type DocumentSymbolProvider, type TextDocument } from 'vscode';
+import {
+  DocumentSymbol, Range, SymbolKind,
+  type CancellationToken, type DocumentSymbolProvider, type TextDocument,
+} from 'vscode';
 
 export class SvgDocumentSymbolProvider implements DocumentSymbolProvider {
-  provideDocumentSymbols(document: TextDocument): DocumentSymbol[] {
+  provideDocumentSymbols(document: TextDocument, token?: CancellationToken): DocumentSymbol[] {
+    if (token?.isCancellationRequested) return [];
+
+    // 每次请求都读取编辑器的当前文本，解析状态只在本次调用中有效。
     const source = document.getText();
+    if (!source) return [];
+
     const roots: DocumentSymbol[] = [];
     const stack: DocumentSymbol[] = [];
     const parser = new SaxesParser({ xmlns: true });
     let isSvg = false;
+    let xmlError: Error | undefined;
+
+    // 在首个语法错误处中断，区分 XML 残缺与符号构造、定位等操作的异常。
+    parser.on('error', error => {
+      xmlError = error;
+      throw error;
+    });
 
     parser.on('opentag', tag => {
       const parent = stack.at(-1);
@@ -38,9 +53,9 @@ export class SvgDocumentSymbolProvider implements DocumentSymbolProvider {
 
     try {
       parser.write(source).close();
-    } catch {
-      // XML 暂时不完整时，避免把半棵树交给大纲。
-      return [];
+    } catch (error) {
+      if (xmlError && error === xmlError) return [];
+      throw error;
     }
     return isSvg ? roots : [];
   }
