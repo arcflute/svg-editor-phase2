@@ -4,7 +4,11 @@
 
 将本地 SVG 作为文本打开后，资源管理器下方的“大纲”列出根元素、容器和叶子。含有非空 `id` 的节点显示为 `标签名#id`，其他节点只显示标签名。同名元素分别保留。
 
-## 开发运行
+## 选择运行方式
+
+只想试用时，可以直接安装已构建的 `svg-outline.vsix`。在 VS Code 的“扩展”视图点击右上角的“…”并选择“从 VSIX 安装”，选中本地安装包。安装后在普通窗口打开一个 SVG 文本文件。若要修改源码，建议直接用下面的开发宿主运行，避免同时载入安装版和开发版。
+
+### 从源码启动和调试
 
 在仓库根目录打开 PowerShell。使用 Node.js 22.15 或更高的 22.x、npm 10 或更高版本、VS Code 1.100 或更高的 1.x 版本。
 
@@ -15,7 +19,30 @@ npm.cmd run check
 code --new-window --extensionDevelopmentPath="$($PWD.Path)" .\tests\fixtures
 ```
 
-`check` 依次做类型检查、Vitest 测试和编译。VS Code 会在新窗口加载 `dist/extension.js`，在启动完成后请求文件标记。修改源码后重新运行 `npm.cmd run check`，在扩展开发宿主中执行“开发人员: 重新加载窗口”。
+`check` 依次做类型检查、Vitest 测试和编译。检查新窗口标题中是否有“扩展开发宿主”。若只看到了普通的 `fixtures` 窗口，在同一终端改用 `code --new-window --extensionDevelopmentPath="$($PWD.Path)" .\tests`，在新窗口展开 `fixtures`。等待扩展激活，打开 `navigation.svg`，将编辑器切换成“文本编辑器”。
+
+要断点调试，先在扩展目录运行 `npm.cmd run build -- --sourceMap`，再用 `code --new-window .` 单独打开该目录。在 `src/extension.ts` 的 `activate` 函数或两个提供器的首行设置断点，按 F5 选择“SVG Outline · 打开测试样例”。[调试配置](.vscode/launch.json) 会打开 `tests`，展开 `fixtures` 选择样例。修改源码后重新编译并重启调试会话。
+
+### 生成本地安装包
+
+完成依赖安装和检查后，在 `extensions/svg-outline` 中执行以下命令。首次打包需要联网下载固定版本的 [VS Code 打包工具](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#packaging-extensions)。
+
+```powershell
+npx.cmd --yes --package=@vscode/vsce@4.1.1 vsce package --skip-license --baseContentUrl https://github.com/arcflute/svg-editor-phase2/blob/develop/extensions/svg-outline/ --out ./dist/svg-outline.vsix
+code --install-extension .\dist\svg-outline.vsix
+code --list-extensions --show-versions | Select-String 'cyy251.svg-outline'
+```
+
+预期看到 `cyy251.svg-outline@1.0.0`。如需卸载，运行 `code --uninstall-extension cyy251.svg-outline`。本包供本地验收，仓库未提供扩展单独的许可证文件，打包时使用 `--skip-license`。构建结果放在 Git 忽略的 `dist/`。安装包包含编译入口、两个提供器、运行依赖 `saxes` 和 `xmlchars`、说明以及 `tests/fixtures` 中的演示文件。
+
+| 目标 | 样例与操作 | 预期结果 |
+| --- | --- | --- |
+| 验证标记 | 对比 `example.svg`、`folder.svg`、`folder.svg/child.SVG`、`notes.txt` | 仅两个 SVG 文件有 `[]` |
+| 验证层级 | 以文本方式打开 `outline.svg` | `g#flow` 中有嵌套分组和两个无 id 的同名矩形 |
+| 验证跳转 | 点击 `navigation.svg` 的 `rect#start` | 光标落在第 3 行的标签名 |
+| 验证恢复 | 在 `editing.svg` 副本中删除、补回文件末尾的 `>` | 大纲暂时清空，修复后恢复 |
+
+仓库中的 [A.3 演示与设计说明](../../doc/p2/B/extension.md) 包含实测截图、注册过程、模式分析和旧代码的复用边界。
 
 ## B01 文件标记验收
 

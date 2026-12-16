@@ -4,6 +4,11 @@
   "version": "1.0.0",
   "description": "为本地 SVG 文件显示 [] 标记，在 VS Code 大纲中展示元素层级和 id。",
   "publisher": "cyy251",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/arcflute/svg-editor-phase2.git",
+    "directory": "extensions/svg-outline"
+  },
   "private": true,
   "type": "module",
   "engines": {
