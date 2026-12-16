@@ -1,6 +1,6 @@
 # C 角色交接记录
 
-**当前状态**　C04（独立 `plugins/dir/` 插件包与目录适配器）已完成本地实现、独立包构建/测试、真实临时目录与根集成验证，准备基于前置依赖分支 `p2/C/03-stats-plugin`（[PR #27](https://github.com/arcflute/svg-editor-phase2/pull/27)）推送并创建 C04 PR（**待组长制作接入证明**）。下一步：回填 C04 PR 信息后，等待满 20 分钟进入 **C05**（`tools/replay/` 黑盒字节比较器）。
+**当前状态**　C04（独立 `plugins/dir/` 插件包与目录适配器）已完成本地实现、独立包构建/测试、真实临时目录与根集成验证，[PR #28](https://github.com/arcflute/svg-editor-phase2/pull/28) 已创建（`p2/C/04-dir-plugin` → `p2/C/03-stats-plugin`，`createdAt` 为北京时间 `2026-12-16 15:10:30`，**待组长制作接入证明**）并完成回填。待满 20 分钟间隔（不早于北京时间 `2026-12-16 15:30:30`）后进入 **C05**（`tools/replay/` 黑盒字节比较器）。
 
 ## C01 · 通用命令注册分发
 
@@ -240,7 +240,8 @@ npm --prefix plugins/stats test
 | 依赖 PR | 连锁依赖 [PR #27](https://github.com/arcflute/svg-editor-phase2/pull/27)（及父链 [PR #25](https://github.com/arcflute/svg-editor-phase2/pull/25)、[PR #26](https://github.com/arcflute/svg-editor-phase2/pull/26)） |
 | 改动文件 | `plugins/dir/package.json`、`plugins/dir/package-lock.json`、`plugins/dir/tsconfig.json`、`plugins/dir/README.md`、`plugins/dir/src/DirPorts.ts`、`plugins/dir/src/NodeDirectoryAdapter.ts`、`plugins/dir/src/DirCommand.ts`、`plugins/dir/src/DirCommandProvider.ts`、`plugins/dir/src/DirPlugin.ts`、`plugins/dir/src/index.ts`、`plugins/dir/test/dir.test.mjs`、`tests/p2/C/DirPlugin.test.ts`、`doc/p2/C/HANDOFF.md` |
 | 上一 PR 与最早允许时间 | 已分页查询 `arcflute/svg-editor-phase2` 与 `arcflute/dsh-plugin` 中 `crazykunkun` 全部状态 PR；上一项 [#27](https://github.com/arcflute/svg-editor-phase2/pull/27) 创建于北京时间 `2026-12-16 14:42:18`（`2026-12-16T06:42:18Z`），本次最早允许时间 `2026-12-16 15:02:18`（已于 UTC `2026-12-16T07:05:26Z` 核实满足 ≥ 1200 秒） |
-| 本次 PR URL 与创建时间 | 待回填（创建 PR 后按 GitHub 真实 `createdAt` 与链接补记） |
+| 本次 PR URL 与创建时间 | [#28](https://github.com/arcflute/svg-editor-phase2/pull/28) · `2026-12-16 15:10:30`（UTC+8，GitHub `createdAt` 为 `2026-12-16T07:10:30Z`）；下一次新建 PR 最早北京时间：`2026-12-16 15:30:30`（UTC+8，须再查两库最新记录） |
+| 首次远端回读 | `OPEN`、非草稿，`p2/C/03-stats-plugin` ← `p2/C/04-dir-plugin`，初始 head 为 `c013b3ebe5ba6d44f694b2a9a99409cfdc219ff6`，13 个变更文件含 `doc/p2/C/HANDOFF.md`（不含 `lab2-C/`、`dist/`、`node_modules/`）。回填提交仅更新本文件 |
 
 ### 本次功能与适配器模式说明
 
