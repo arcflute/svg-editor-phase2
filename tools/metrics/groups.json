@@ -1,0 +1,12 @@
+{
+  "src/application/": "core",
+  "src/cli/": "core",
+  "src/domain/": "core",
+  "src/host/": "core",
+  "src/infrastructure/": "core",
+  "src/registry/": "core",
+  "src/bootstrap/": "assembly",
+  "plugins/": "plugin",
+  "src/plugins/": "plugin",
+  "extensions/": "extension"
+}
