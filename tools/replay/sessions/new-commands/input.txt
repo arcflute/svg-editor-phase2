@@ -1,0 +1,29 @@
+# 新增命令会话：覆盖 stats 与 dir 的独立行为、排序、只读性及历史不变（纯输入：仅命令与注释）
+# 1. 未初始化文档时：dir 可直接运行，stats 须报无文档错误
+dir
+stats
+# 2. help 动态列出已加载的 stats 与 dir
+help
+# 3. 空文档统计
+init 800 600
+stats
+# 4. 嵌套容器与多图形的 DFS 首次出现顺序与容器计数
+create g outer
+create circle c1 10 20 5 red in outer
+create rect r1 0 0 10 10 blue
+create g emptyGroup
+create text t1 5 5 "hello" in outer
+create rect r2 1 2 3 4 in outer
+stats
+# 5. 编辑后穿插 stats 与 dir，验证均不改变文档、工作目录内容或 undo/redo 历史
+delete r2
+stats
+dir
+undo
+stats
+redo
+stats
+# 6. read 子目录中的 SVG 不改变 dir 的当前工作目录
+read docs/sample.svg
+dir
+stats
