@@ -1,6 +1,6 @@
 # C 角色交接记录
 
-**当前状态**　C02（迁移旧 19 条内置命令并接入动态 `help`）已完成本地实现、单元测试、回归与 CLI SHA-256 验证，[PR #26](https://github.com/arcflute/svg-editor-phase2/pull/26) 已创建（`p2/C/02-builtin-commands` → `p2/C/01-command-dispatcher`，`createdAt` 为北京时间 `2026-12-16 14:13:21`）并完成回填。待满 20 分钟间隔（不早于北京时间 `2026-12-16 14:33:21`）后进入 **C03**（独立 `plugins/stats/` 包）。
+**当前状态**　C03（独立 `plugins/stats/` 插件包）已完成本地实现、独立包构建/测试、全量回归与 CLI SHA-256 验证，准备基于前置依赖分支 `p2/C/02-builtin-commands`（[PR #26](https://github.com/arcflute/svg-editor-phase2/pull/26)）推送并创建 C03 PR（待组长制作接入证明）。下一步：回填 C03 PR 信息后，等待满 20 分钟进入 **C04**（独立 `plugins/dir/` 插件包）。
 
 ## C01 · 通用命令注册分发
 
@@ -158,3 +158,69 @@ const dispatcher = new CommandDispatcher(session, factory, { commands, readRoot 
 - **替身与范围**：动态 `help` 追加命令测试使用 `FakeCommandProvider` 模拟 `stats`；真实 `stats` 插件包在 **C03** 交付。
 - **组长 A07 集成要点**：调用 `registerDefaultCommands(register, session, factory)` 注册默认 19 条命令；如需禁用某条内置命令，可在装配列表中过滤该命令名。
 - **下一步**：完成 C02 PR 创建与回填后，间隔 ≥ 20 分钟进入 **C03**（开发独立插件包 `plugins/stats/`）。
+
+---
+
+## C03 · 独立 `stats` 命令插件包
+
+| 项目 | 记录 |
+|---|---|
+| 成员与角色 | `crazykunkun`（本地 Git 作者 `linyc`），角色 C（命令分发、stats、dir 与回放工具） |
+| 本步编号 | C03（独立 `stats` 包，验证遍历顺序、容器计数、空树和历史不变） |
+| 分支与目标 | `p2/C/03-stats-plugin` → `p2/C/02-builtin-commands`（因 PR #26 尚未合入而连锁指向父分支；父链 PR #25 → PR #26 合入后再将本 PR 改指 `develop`，**待组长制作接入证明**） |
+| 父基线 | `7802556a9c24ce8e870a47afcc273d4aeaba607c`（`p2/C/02-builtin-commands` 最终回填提交） |
+| 实现提交 SHA | `1d9ab07483b2f137ac0fc6b34e12ca6f637e4f1e` |
+| 依赖 PR | 连锁依赖 [PR #26](https://github.com/arcflute/svg-editor-phase2/pull/26)（及父项 [PR #25](https://github.com/arcflute/svg-editor-phase2/pull/25)） |
+| 改动文件 | `plugins/stats/package.json`、`plugins/stats/package-lock.json`、`plugins/stats/tsconfig.json`、`plugins/stats/README.md`、`plugins/stats/src/StatsPorts.ts`、`plugins/stats/src/StatsCommand.ts`、`plugins/stats/src/StatsCommandProvider.ts`、`plugins/stats/src/StatsPlugin.ts`、`plugins/stats/src/index.ts`、`plugins/stats/test/stats.test.mjs`、`tests/p2/C/StatsPlugin.test.ts`、`doc/p2/C/HANDOFF.md` |
+| 上一 PR 与最早允许时间 | 已分页查询 `arcflute/svg-editor-phase2` 与 `arcflute/dsh-plugin` 中 `crazykunkun` 全部状态 PR；上一项 [#26](https://github.com/arcflute/svg-editor-phase2/pull/26) 创建于北京时间 `2026-12-16 14:13:21`（`2026-12-16T06:13:21Z`），本次最早允许时间 `2026-12-16 14:33:21`（已于 UTC `2026-12-16T06:36:16Z` 核实满足 ≥ 1200 秒） |
+| 本次 PR URL 与创建时间 | 待回填（创建 PR 后按 GitHub 真实 `createdAt` 与链接补记） |
+
+### 本次功能与验收条件
+
+1. 新增完全独立的插件包 `plugins/stats/`（包名 `@svgframe/plugin-stats`，`contributes: { commands: ["stats"] }`），只依赖包内 `StatsPorts.ts` 声明的结构端口，不导入仓库生产内核或宿主代码。
+2. [StatsCommand.ts](../../../plugins/stats/src/StatsCommand.ts) 从画布 `root().children` 按子节点当前顺序深度优先前序遍历：
+   - 非容器叶子节点（`container === false`）按 `kind` 首次出现顺序累计计数并计入 `total`，类型与总计片段间用两个空格分隔；
+   - 容器节点（`container === true`，含 `g` 与 `box` 及空容器）只计入 `containers`，根 SVG 不计入，`box` 内部叶子正常计数；
+   - 空文档输出 `(total 0, containers 0)`，共同样例输出 `rect: 2  text: 1  (total 3, containers 2)`，使用 `Map` 避免原型属性名冲突；
+   - 查询成功或参数错误（`usage: stats`）均只读不写，不改变文档或 undo/redo 历史栈。
+3. 未修改根启动文件 `src/bootstrap/main.ts`、`src/application/*` 或任何已有插件；**待组长在接入证明中按方式 A/B 接入本包**。
+
+### 公开接口与调用示例
+
+- 清单与入口：`plugins/stats/package.json`（`"main": "./dist/index.js"`, `"exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } }`, `"contributes": { "commands": ["stats"] }`）。
+- 默认导出：`StatsPlugin` 实例，实现 `activate(context, _options)`，同步调用 `context.register('commands', 'stats', new StatsCommandProvider())`。
+- 独立包构建与测试：
+
+```sh
+npm --prefix plugins/stats ci
+npm --prefix plugins/stats run typecheck
+npm --prefix plugins/stats test
+```
+
+### 环境、真实测试命令与结果
+
+- 环境：macOS (`darwin arm64`)，Node.js `v22.24.0`（`npm 10.9.9`），Vitest `5.0.5`。
+
+| 检查项 | 命令 | 结果 | 状态 |
+|---|---|---|---|
+| 独立包类型检查 | `npm --prefix plugins/stats run typecheck` | 退出码 0 | 通过 |
+| 独立包构建与 `node:test` | `npm --prefix plugins/stats test` | 构建成功，`node --test` 6/6 通过 | 通过 |
+| 角色 C 严格测试 | `NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/p2/C/ --reporter=verbose` | 3 文件 17/17 通过（含 C03 4 项集成测试） | 通过 |
+| 根项目类型检查 | `npm run typecheck` | 退出码 0 | 通过 |
+| 根项目全量测试 | `npm test` | 24 文件 410/410 通过（较 C02 +1 文件 +4 项） | 通过 |
+| 根项目构建与差异检查 | `npm run build && git diff --check` | 退出码 0 | 通过 |
+| 构建后 CLI 冒烟回放 | `node dist/bootstrap/main.js` | 退出码 0，stderr 0 字节，stdout 303 字节，SHA-256 `011c30b29639e33b95c564f3b830f7a3a237c545b5161d600c62a1d1f99ae334` | 通过 |
+| 真实宿主方式 A/B 加载证明、`dir`、`tools/replay` | — | — | 未执行 / 待组长制作接入证明与后续步骤 |
+
+### AI 建议核查与人工确认
+
+- **AI 建议与检查修正**：
+  1. 独立包测试 `plugins/stats/test/stats.test.mjs` 初次运行时，`orders leaf types by depth-first first-appearance order across containers and siblings` 用例预期总计误写为 `total 4`（实际 1 circle + 2 rect + 1 text + 1 line = 5）导致失败；核对样例节点数并更正为 `total 5` 后 6/6 全部通过。
+  2. 为兼容根 `tsconfig.json` 与独立包构建，根 Vitest 集成测试直接从 `plugins/stats/src/index.js` 导入，而独立包内导出 `./dist/index.js` 供 A06 ESM 加载器与 `node --test` 在构建后直接加载。
+- **人工核查状态**：**待本人确认**（本步由定时任务自动执行并验证；请本人复跑 `PATH="/Users/tomato/.nvm/versions/node/v22.24.0/bin:$PATH" npm --prefix plugins/stats test && PATH="/Users/tomato/.nvm/versions/node/v22.24.0/bin:$PATH" npm test -- tests/p2/C/StatsPlugin.test.ts --reporter=verbose` 核对）。
+
+### 风险、替身范围与后续集成说明
+
+- **替身与范围**：`tests/p2/C/StatsPlugin.test.ts` 中含 `box` 的共同样例通过构造只读 `CommandNodeInfo` 替身验证（当前分支未合入 D 的 `box` 插件）；独立 `plugins/stats` 测试使用假 `Registration` 上下文。
+- **组长接入提醒**：使用方式 B（`plugins.config.json`）加载 `./plugins/stats` 前须先执行 `npm --prefix plugins/stats ci && npm --prefix plugins/stats run build` 生成 `plugins/stats/dist/index.js`；并将真实 `SvgDocument` 转换为 `CommandNodeInfo`（`g` 与 `box` 置 `container: true`）通过 `readRoot` 传入 `CommandDispatcher`。
+- **下一步**：完成 C03 PR 创建与回填后，间隔 ≥ 20 分钟进入 **C04**（独立 `plugins/dir/` 插件包）。
