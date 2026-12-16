@@ -1,6 +1,6 @@
 # C 角色交接记录
 
-**当前状态**　C01（通用命令注册与分发）已完成本地实现、单元测试、回归验证及本人审阅确认（`crazykunkun`），两仓库历史 PR 核查均无记录，准备推送分支 `p2/C/01-command-dispatcher` 并创建 C01 PR（目标 `develop`）。下一步：回填 C01 PR 信息后，等待满足 ≥ 20 分钟间隔再推进 C02（迁移旧 19 条命令并接入动态 `help`）。
+**当前状态**　C01（通用命令注册与分发）已完成本地实现、单元测试、回归验证与本人审阅确认，[PR #25](https://github.com/arcflute/svg-editor-phase2/pull/25) 已创建（目标 `develop`，`created_at` 为北京时间 `2026-12-16 13:44:15`）并完成回填。待满 20 分钟间隔（不早于北京时间 `2026-12-16 14:04:15`）后进入 **C02**（迁移旧 19 条命令并接入动态 `help`）。
 
 ## C01 · 通用命令注册分发
 
@@ -14,7 +14,8 @@
 | 依赖 PR | 无前置待合 PR（直接基于已合入的 A01 统一起点） |
 | 改动文件 | `src/application/CommandContext.ts`（新增）、`src/application/CommandProvider.ts`（新增）、`src/application/CommandDispatcher.ts`（修改）、`tests/p2/C/FakeCommand.ts`（新增）、`tests/p2/C/FakeCommandProvider.ts`（新增）、`tests/p2/C/CommandDispatcher.test.ts`（新增）、`doc/p2/C/HANDOFF.md`（本文件） |
 | 上一 PR 与最早允许时间 | 已查询 `arcflute/svg-editor-phase2` 与 `arcflute/dsh-plugin` 两个仓库中 `crazykunkun` 全部状态 PR，均无历史记录，首次可直接创建 |
-| 本次 PR URL 与创建时间 | 待回填（创建 PR 后按 GitHub 真实 `created_at` 与链接补记） |
+| 本次 PR URL 与创建时间 | [#25](https://github.com/arcflute/svg-editor-phase2/pull/25) · `2026-12-16 13:44:15`（UTC+8，GitHub `createdAt` 为 `2026-12-16T05:44:15Z`）；下一次新建 PR 最早北京时间：`2026-12-16 14:04:15`（UTC+8，须再查两库最新记录） |
+| 首次远端回读 | `OPEN`、非草稿，`develop` ← `p2/C/01-command-dispatcher`，初始 head 为 `d58e671bee53d8b4a2f3e5a0c6ec2a9e5895f399`，7 个变更文件含 `doc/p2/C/HANDOFF.md`（不含 `lab2-C/`）。回填提交仅更新本文件 |
 
 ### 本次功能与验收条件
 
