@@ -1,0 +1,90 @@
+# C 角色交接记录
+
+**当前状态**　C01（通用命令注册与分发）已完成本地实现、单元测试和回归验证，代码与交接均已在分支 `p2/C/01-command-dispatcher` 本地提交（尚未推送、尚未创建 PR）。待本人核查改动并复现 C01 测试、确认 GitHub 用户名并完成两库 PR 计时核查后推送并提交 PR #1。下一步：C02（迁移旧 19 条命令并接入动态 `help`）。
+
+## C01 · 通用命令注册分发
+
+| 项目 | 记录 |
+|---|---|
+| 成员与角色 | 本地 Git 配置 `linyc`（GitHub 登录名待本人确认），角色 C（命令分发、stats、dir 与回放工具） |
+| 本步编号 | C01（通用命令注册分发，验证替身注册与未知命令） |
+| 分支与目标 | `p2/C/01-command-dispatcher` → `develop` |
+| 父基线 | `1cdd4c231d9ecf05c8f7e09989fc2a2ddbfc0558`（A01 合并提交；已核实 `final` 标签 `4181ae0f487f7a4d9e4937b5fdf1d1ada356d9de` 解析提交 `9a797701ca09756ccd634caa7d82cc9ce0ca34cd` 为其祖先且位于 `origin/develop` 第一父链） |
+| 实现提交 SHA | `9ff9ecc158704112025eb8659497e5f4f108b783` |
+| 依赖 PR | 无前置待合 PR（直接基于已合入的 A01 统一起点） |
+| 改动文件 | `src/application/CommandContext.ts`（新增）、`src/application/CommandProvider.ts`（新增）、`src/application/CommandDispatcher.ts`（修改）、`tests/p2/C/FakeCommand.ts`（新增）、`tests/p2/C/FakeCommandProvider.ts`（新增）、`tests/p2/C/CommandDispatcher.test.ts`（新增）、`doc/p2/C/HANDOFF.md`（本文件） |
+| 上一 PR 与最早允许时间 | 远端 `arcflute/svg-editor-phase2` 确认暂无角色 C 的分支或 PR；因本机未安装 `gh` 且待本人确认 GitHub 用户名以同时核查 `arcflute/dsh-plugin` 历史记录，创建 PR 前待核对后补充 |
+| 本次 PR URL 与创建时间 | 待回填（创建 PR 后按 GitHub 真实 `created_at` 与链接补记） |
+
+### 本次功能与验收条件
+
+1. 在应用层内核新增命令扩展点端口 [CommandContext.ts](../../../src/application/CommandContext.ts) 与 [CommandProvider.ts](../../../src/application/CommandProvider.ts)，由内核定义 `CommandProvider`、`CommandExecutable`、`CommandParseContext`、`CommandExecutionContext` 与只读投影 `CommandNodeInfo`。
+2. 重构 [CommandDispatcher.ts](../../../src/application/CommandDispatcher.ts)，支持按传入的 `CommandProvider` 列表（或 `CommandDispatcherOptions`）进行通用命令注册与分发；同时在不传 `commands` 时保留 Phase 1 原 19 条内置命令默认表，确保现有 `main.ts` 及全部已有回归测试兼容通过。
+3. 验收行为已覆盖：
+   - 空提供者表 `[]` 时，`names()` / `descriptions()` 均为空，所有内置命令（`init`、`help`、`tree`）及未知命令 / 原型键名（`stats`、`dir`、`toString`、`constructor`、`__proto__` 等）均报 `error: unknown command: <name>`（由 `InputError` 经 `CliShell` 错误通道输出）。
+   - 替身提供者与可执行命令保持接收者 `this`、冻结参数快照及引号标记，区分大小写，空输入行或整行 `#` 注释返回空列表。
+   - `requiresDocument: true` 在调用 `parse` 前执行无文档守卫（`no document. use 'init' or 'read' first`）；查询/只读命令成功或抛错均不修改文档树与历史栈。
+   - 作用域化的 `CommandParseContext` 与 `CommandExecutionContext` 在 `parse` / `execute` 返回或抛错后立即关闭，迟到调用报 `command parse context is closed` / `command execution context is closed`；未配置 `readRoot` 时调用 `context.root()` 报 `document root reader is not configured`。
+   - 注册期校验并拒绝重复命令名、空/空白/非字符串字段、非布尔 `requiresDocument`、非函数 `parse` 与无效选项对象；执行期拒绝异步 `Promise`/thenable 返回值及非命令对象、非字符串数组或稀疏数组返回值。
+
+### 公开接口与调用示例
+
+- `src/application/CommandContext.ts`：
+  - `CommandNodeInfo`：只读节点投影（`id: string | null`、`kind`、`displayKind`、`container`、`children`），结构与团队交接约定 `NodeInfo` 一致。
+  - `CommandParseContext`：`commands(): readonly CommandDescription[]`、`shapes(): readonly ShapeTypeDescription[]`。
+  - `CommandExecutionContext`：`root(): CommandNodeInfo`。
+- `src/application/CommandProvider.ts`：
+  - `CommandExecutable`：`execute(context: CommandExecutionContext): readonly string[]`。
+  - `CommandProvider`：`name`、`syntax`、`description`、`requiresDocument?: boolean`、`parse(args, context): CommandExecutable`。
+- `src/application/CommandDispatcher.ts`：
+  - `CommandDispatcherOptions`：`{ commands?: readonly CommandProvider[]; readRoot?: () => CommandNodeInfo }`。
+  - 新增只读查询方法：`descriptions()`、`names()`、`has(name)`。
+
+最小调用示例（以测试替身验证）：
+
+```ts
+const provider = new FakeCommandProvider({
+  name: 'ping',
+  syntax: 'ping [text]',
+  description: 'echo stub arguments',
+  lines: ['pong'],
+});
+const dispatcher = new CommandDispatcher(session, factory, {
+  commands: [provider],
+  readRoot: () => sampleRoot,
+});
+dispatcher.execute([{ value: 'ping', quoted: false }]); // ['pong']
+```
+
+### 环境、真实测试命令与结果
+
+- 环境：macOS (`darwin arm64`)，Node.js `v22.24.0`（满足 `>=22.15.0 <23`），npm `10.9.9`，Vitest `5.0.5`。
+- 说明：此前在本机默认 Node `v24.18.0` 上运行未改动的 `develop`（`704d519`）基线时，`readline` 在无尾随换行符 EOF 下会抛出 `ERR_USE_AFTER_CLOSE` 导致 7 项进程测试失败；通过 `nvm` 安装并使用仓库要求的 Node `v22.24.0` 后，干净 A01 基线与 C01 均全部通过。
+
+| 检查项 | 命令 | 结果 | 状态 |
+|---|---|---|---|
+| A01 干净基线全量回归 | `npm run typecheck && npm test && npm run build` | 21 文件 393/393 通过，构建成功 | 通过 |
+| C01 独立严格模式测试 | `NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/p2/C/CommandDispatcher.test.ts --reporter=verbose` | 1 文件 8/8 通过 | 通过 |
+| 类型检查 | `npm run typecheck` | 退出码 0，无诊断 | 通过 |
+| 全量测试回归 | `npm test` | 22 文件 401/401 通过（较基线 +1 文件 +8 项） | 通过 |
+| 生产构建 | `npm run build` | 退出码 0，生成 `dist/` | 通过 |
+| 差异空白检查 | `git diff --check` | 退出码 0 | 通过 |
+| 构建后 CLI 冒烟回放 | `printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree \| node dist/bootstrap/main.js` | 退出码 0，stderr 为空，三次树输出与基线一致 | 通过 |
+| C02 默认 19 命令迁移、`stats`、`dir`、`tools/replay`、A07 宿主接线 | — | — | 未执行 / 待后续步骤与联调 |
+
+### AI 建议核查与人工确认
+
+- **AI 建议与检查修正**：
+  1. 初次执行 `npm run typecheck` 发现 3 处类型错误：`CommandDispatcherOptions | readonly CommandProvider[]` 直接用 `Array.isArray` 无法正确窄化 `readonly` 数组；且测试中 `{ ...valid, name: 123 }` 扩展类实例时丢失原型方法 `parse`。添加 `isProviderArray` 类型守卫及非对象 `options` 运行时校验，并改写测试构造方式后，`typecheck` 与全量 22 文件 401/401 复验通过。
+  2. 为满足跨角色接口独立且不与 E01 的 `src/application/NodeInfo.ts` 冲突，将只读树投影命名为 `CommandNodeInfo` 放在 `src/application/CommandContext.ts`（结构与交接约定 `NodeInfo` 完全兼容）。
+  3. 参考同组 Promise 边界防护，使用 `node:util/types` 的 `isPromise` 与 `Promise.prototype.then.call` 吞掉被拒绝 Promise 的异常，经 `NODE_OPTIONS=--unhandled-rejections=strict` 实测无未处理拒绝退出。
+- **人工核查状态**：**待本人确认**（请亲自审阅改动并执行 `npm test -- tests/p2/C/CommandDispatcher.test.ts --reporter=verbose` 复现验证）。
+
+### 风险、替身范围与后续集成说明（交 A / 下一步）
+
+- **替身与范围**：本步仅使用 `tests/p2/C/FakeCommand.ts` 与 `tests/p2/C/FakeCommandProvider.ts` 验证通用注册分发契约；未修改 `src/bootstrap/main.ts`、`EditorSession.ts`、`HelpCommand.ts` 或任何具体旧命令类（旧 19 命令将在 C02 迁移）。
+- **组长 A07 集成要点**：
+  1. `src/host/PluginHost.ts` 的 `Validators['commands']` 需绑定校验 `CommandProvider`（检查非空 `name`/`syntax`/`description`、`requiresDocument` 为可选布尔、`parse` 为函数）。
+  2. 将 `PluginRegistry.get('commands', name)` 收集的命令数组（由 C02 提供的默认内置命令注册表 + 已激活插件命令）传入 `new CommandDispatcher(session, factory, { commands, readRoot })`；其中 `readRoot` 由 A07 从真实 `SvgDocument` / 逻辑类型映射组装为 `CommandNodeInfo` 树。
+  3. 保留了双参数构造 `new CommandDispatcher(session, factory)` 的兼容模式，在 A07 接线前不破坏现有启动入口与测试。
+- **下一步**：完成 C01 PR 创建与时间回填后，间隔至少 20 分钟进入 **C02**（把 19 条旧内置命令拆出 `CommandDispatcher`、接入动态 `help` 与默认命令注册函数）。
