@@ -1,6 +1,6 @@
 # C 角色交接记录
 
-**当前状态**　角色 C 全部 6 个步骤（C01–C06）均已完成本地实现与全量验证。本步 **C06**（三类分离回放素材、复现命令、`Command` 扩展点与 `dir` 适配器核对清单及角色 C 最终总交接）实现提交为 `eed9d0ba0a0acf65968e41908e73892be26d6ce5`；PR 链接与真实创建时间**待回填**（前置 [PR #29](https://github.com/arcflute/svg-editor-phase2/pull/29) 创建于北京时间 `2026-12-16 15:39:22`，已核实满足 ≥ 20 分钟间隔）。
+**当前状态**　角色 C 全部 6 个步骤（C01–C06）已全部完成实现、验证、PR 提交与交接回填。最终 [PR #30](https://github.com/arcflute/svg-editor-phase2/pull/30) 已创建（`p2/C/06-replay-fixtures` → `p2/C/05-replay-comparator`，`createdAt` 为北京时间 `2026-12-16 16:10:19`）并完成回填；现由组长 A 按 PR 索引顺序审阅合入并开展 A07–A09 跨角色联调。
 
 ## C01 · 通用命令注册分发
 
@@ -375,8 +375,8 @@ node tools/replay/compare.mjs \
 | 依赖 PR | 连锁依赖 [PR #29](https://github.com/arcflute/svg-editor-phase2/pull/29)（及父链 #25 → #26 → #27 → #28） |
 | 改动文件 | `tools/replay/README.md`、`tools/replay/sessions/phase1-basic/{input.txt,fixture/other.svg,expected.stdout.txt,expected.stderr.txt,expected.md}`、`tools/replay/sessions/box-workflow/{input.txt,fixture/workdir.txt,expected.md}`、`tools/replay/sessions/new-commands/{input.txt,fixture/.hidden-note,fixture/demo.svg,fixture/docs/sample.svg,fixture/plugins/stub.txt,expected.md}`、`tests/p2/C/replayHarness.ts`、`tests/p2/C/ReplaySessions.test.ts`、`doc/p2/C/command-extension-and-adapter.md`、`doc/p2/C/HANDOFF.md` |
 | 上一 PR 与最早允许时间 | 已分页查询 `arcflute/svg-editor-phase2` 与 `arcflute/dsh-plugin` 中 `crazykunkun` 全部状态 PR；上一项 [#29](https://github.com/arcflute/svg-editor-phase2/pull/29) 创建于北京时间 `2026-12-16 15:39:22`（`2026-12-16T07:39:22Z`），本次最早允许时间 `2026-12-16 15:59:22`（已于 UTC `2026-12-16T08:08:32Z` 核实满足 ≥ 1200 秒，且 `dsh-plugin` 零记录） |
-| 本次 PR URL 与创建时间 | 待回填 |
-| 首次远端回读 | 待回填 |
+| 本次 PR URL 与创建时间 | [#30](https://github.com/arcflute/svg-editor-phase2/pull/30) · `2026-12-16 16:10:19`（UTC+8，GitHub `createdAt` 为 `2026-12-16T08:10:19Z`）；角色 C 全部 PR 已交付完毕 |
+| 首次远端回读 | `OPEN`、非草稿，`p2/C/05-replay-comparator` ← `p2/C/06-replay-fixtures`，初始 head 为 `e9c4ee35b36945224d1d6e3705fd44c3372805ad`，19 个变更文件含 `doc/p2/C/HANDOFF.md` 与 `doc/p2/C/command-extension-and-adapter.md`（不含 `lab2-C/`、`dist/`、`node_modules/`）。回填提交仅更新本文件 |
 
 ### 本次功能与验收条件
 
@@ -418,7 +418,7 @@ node tools/replay/compare.mjs \
 
 - 仓库：`https://github.com/arcflute/svg-editor-phase2`
 - 共同父基线：`1cdd4c231d9ecf05c8f7e09989fc2a2ddbfc0558`（A01 合并提交，已核实 `final^{commit}` `9a797701ca09756ccd634caa7d82cc9ce0ca34cd` 为其祖先）
-- 合并策略：角色 C 采用单线连锁分支；组长 A 应按 **`#25 → #26 → #27 → #28 → #29 → #<C06>`** 顺序合并。每次父 PR 合入 `develop` 后，将下一 PR 的 `--base` 改指 `develop` 并复查差异再继续合并。`plugins/stats`（PR #27）与 `plugins/dir`（PR #28）需由**组长在后续集成步骤制作方式 A / 方式 B 独立接入证明**。
+- 合并策略：角色 C 采用单线连锁分支；组长 A 应按 **`#25 → #26 → #27 → #28 → #29 → #30`** 顺序合并。每次父 PR 合入 `develop` 后，将下一 PR 的 `--base` 改指 `develop` 并复查差异再继续合并。`plugins/stats`（PR #27）与 `plugins/dir`（PR #28）需由**组长在后续集成步骤制作方式 A / 方式 B 独立接入证明**。
 
 | 步骤 | 功能范围 | 分支 → 当前目标 | PR 链接（GitHub） | 真实 `createdAt`（UTC+8 / UTC） | 实现 SHA | 备注 |
 |---|---|---|---|---|---|---|
@@ -427,7 +427,7 @@ node tools/replay/compare.mjs \
 | C03 | 独立插件包 `plugins/stats`（只读 DFS、`containers`、历史不变） | `p2/C/03-stats-plugin` → `p2/C/02-builtin-commands` | [#27](https://github.com/arcflute/svg-editor-phase2/pull/27) | `2026-12-16 14:42:18` (`06:42:18Z`) | `1d9ab07483b2f137ac0fc6b34e12ca6f637e4f1e` | 待组长制作接入证明 |
 | C04 | 独立插件包 `plugins/dir`（`DirectoryPort` 适配器与真实临时目录） | `p2/C/04-dir-plugin` → `p2/C/03-stats-plugin` | [#28](https://github.com/arcflute/svg-editor-phase2/pull/28) | `2026-12-16 15:10:30` (`07:10:30Z`) | `deae629a62724dccc87e2d1e5e2a574c39831470` | 待组长制作接入证明 |
 | C05 | 黑盒字节比较器 `tools/replay/` 及单空格/退出码自测 | `p2/C/05-replay-comparator` → `p2/C/04-dir-plugin` | [#29](https://github.com/arcflute/svg-editor-phase2/pull/29) | `2026-12-16 15:39:22` (`07:39:22Z`) | `be96ce2f41b2608a3d12d3aad082407eb4a064bf` | 无第三方依赖 ESM |
-| C06 | 三类纯输入回放素材、复现命令、总文档核对与交接汇总 | `p2/C/06-replay-fixtures` → `p2/C/05-replay-comparator` | 待回填 | 待回填 | `eed9d0ba0a0acf65968e41908e73892be26d6ce5` | 本步（角色 C 终步） |
+| C06 | 三类纯输入回放素材、复现命令、总文档核对与交接汇总 | `p2/C/06-replay-fixtures` → `p2/C/05-replay-comparator` | [#30](https://github.com/arcflute/svg-editor-phase2/pull/30) | `2026-12-16 16:10:19` (`08:10:19Z`) | `eed9d0ba0a0acf65968e41908e73892be26d6ce5` | 角色 C 终步，已回填 |
 
 ### 2. 环境要求、完整安装、构建与启动命令
 
@@ -497,7 +497,7 @@ node tools/replay/compare.mjs \
 
 - **人工核查状态**：
   - `C01`（PR #25）：**已由成员 `crazykunkun` 本人审阅确认**（`2026-12-16 13:38`）。
-  - `C02`–`C06`（PR #26–#29 及本步 C06 PR）：由定时任务按计划自动执行并完成实测，当前均为**待本人确认**。成员本人可在仓库根目录切换 Node `22.24.0` 一次性复跑角色 C 全套检验：
+  - `C02`–`C06`（PR #26–#30）：由定时任务按计划自动执行并完成实测，当前均为**待本人确认**。成员本人可在仓库根目录切换 Node `22.24.0` 一次性复跑角色 C 全套检验：
 
 ```sh
 PATH="/Users/tomato/.nvm/versions/node/v22.24.0/bin:$PATH" bash -lc '
