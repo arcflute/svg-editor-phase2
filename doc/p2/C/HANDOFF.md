@@ -1,6 +1,6 @@
 # C 角色交接记录
 
-**当前状态**　C03（独立 `plugins/stats/` 插件包）已完成本地实现、独立包构建/测试、全量回归与 CLI SHA-256 验证，准备基于前置依赖分支 `p2/C/02-builtin-commands`（[PR #26](https://github.com/arcflute/svg-editor-phase2/pull/26)）推送并创建 C03 PR（待组长制作接入证明）。下一步：回填 C03 PR 信息后，等待满 20 分钟进入 **C04**（独立 `plugins/dir/` 插件包）。
+**当前状态**　C03（独立 `plugins/stats/` 插件包）已完成本地实现、独立包构建/测试、全量回归与 CLI SHA-256 验证，[PR #27](https://github.com/arcflute/svg-editor-phase2/pull/27) 已创建（`p2/C/03-stats-plugin` → `p2/C/02-builtin-commands`，`createdAt` 为北京时间 `2026-12-16 14:42:18`，**待组长制作接入证明**）并完成回填。待满 20 分钟间隔（不早于北京时间 `2026-12-16 15:02:18`）后进入 **C04**（独立 `plugins/dir/` 插件包）。
 
 ## C01 · 通用命令注册分发
 
@@ -173,7 +173,8 @@ const dispatcher = new CommandDispatcher(session, factory, { commands, readRoot 
 | 依赖 PR | 连锁依赖 [PR #26](https://github.com/arcflute/svg-editor-phase2/pull/26)（及父项 [PR #25](https://github.com/arcflute/svg-editor-phase2/pull/25)） |
 | 改动文件 | `plugins/stats/package.json`、`plugins/stats/package-lock.json`、`plugins/stats/tsconfig.json`、`plugins/stats/README.md`、`plugins/stats/src/StatsPorts.ts`、`plugins/stats/src/StatsCommand.ts`、`plugins/stats/src/StatsCommandProvider.ts`、`plugins/stats/src/StatsPlugin.ts`、`plugins/stats/src/index.ts`、`plugins/stats/test/stats.test.mjs`、`tests/p2/C/StatsPlugin.test.ts`、`doc/p2/C/HANDOFF.md` |
 | 上一 PR 与最早允许时间 | 已分页查询 `arcflute/svg-editor-phase2` 与 `arcflute/dsh-plugin` 中 `crazykunkun` 全部状态 PR；上一项 [#26](https://github.com/arcflute/svg-editor-phase2/pull/26) 创建于北京时间 `2026-12-16 14:13:21`（`2026-12-16T06:13:21Z`），本次最早允许时间 `2026-12-16 14:33:21`（已于 UTC `2026-12-16T06:36:16Z` 核实满足 ≥ 1200 秒） |
-| 本次 PR URL 与创建时间 | 待回填（创建 PR 后按 GitHub 真实 `createdAt` 与链接补记） |
+| 本次 PR URL 与创建时间 | [#27](https://github.com/arcflute/svg-editor-phase2/pull/27) · `2026-12-16 14:42:18`（UTC+8，GitHub `createdAt` 为 `2026-12-16T06:42:18Z`）；下一次新建 PR 最早北京时间：`2026-12-16 15:02:18`（UTC+8，须再查两库最新记录） |
+| 首次远端回读 | `OPEN`、非草稿，`p2/C/02-builtin-commands` ← `p2/C/03-stats-plugin`，初始 head 为 `c2a7fae7301aa06f0f309b91fbb069442004c281`，12 个变更文件含 `doc/p2/C/HANDOFF.md`（不含 `lab2-C/`、`dist/`、`node_modules/`）。回填提交仅更新本文件 |
 
 ### 本次功能与验收条件
 
