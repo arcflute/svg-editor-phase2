@@ -1,6 +1,6 @@
 # B · VS Code 扩展与指标工具交接
 
-**当前进度**　B01 至 B04 已提交，依次为 [#21](https://github.com/arcflute/svg-editor-phase2/pull/21)、[#22](https://github.com/arcflute/svg-editor-phase2/pull/22)、[#23](https://github.com/arcflute/svg-editor-phase2/pull/23) 和 [#24](https://github.com/arcflute/svg-editor-phase2/pull/24)。B05 已完成本地安装验证、A.3 演示与重构前架构图，PR 链接与创建时间待回填。下一步 B06 统计 Git 历史文件清单和分类行数。
+**当前进度**　B01 至 B04 已提交，依次为 [#21](https://github.com/arcflute/svg-editor-phase2/pull/21)、[#22](https://github.com/arcflute/svg-editor-phase2/pull/22)、[#23](https://github.com/arcflute/svg-editor-phase2/pull/23) 和 [#24](https://github.com/arcflute/svg-editor-phase2/pull/24)。[B05 #31](https://github.com/arcflute/svg-editor-phase2/pull/31) 已提交，含本地安装验证、A.3 演示与重构前架构图。下一步 B06 统计 Git 历史文件清单和分类行数。
 
 ## B01 · SVG 文件标记及过滤
 
@@ -187,7 +187,9 @@ B04 依赖 [#23](https://github.com/arcflute/svg-editor-phase2/pull/23)。按 #2
 | 实现提交 | `0641fddbf0362c06b50ebc927c01bcbf9c580703`，共 9 个文件 |
 | 上一条 PR | [B04 #24](https://github.com/arcflute/svg-editor-phase2/pull/24)，北京时间 2026-12-16 11:56:12 创建 |
 | 最早新建时间 | 2026-12-16 12:16:12（北京时间） |
-| 本次 PR | 链接与创建时间待回填 |
+| 本次 PR | [#31](https://github.com/arcflute/svg-editor-phase2/pull/31) · 2026-12-16 20:08:09（北京时间），GitHub 创建时间为 `2026-12-16T12:08:09Z` |
+| 首次核对 | `p2/B/05-svg-docs` → `p2/B/04-svg-refresh`，分支头为 `51a16405f7c8c6afa68c773769df418552bb06ac`。创建时 2 个提交、10 个变更文件，包含本交接文档。PR 为 Open，无冲突，GitHub 检查数为 0 |
+| 下次最早新建 PR | 2026-12-16 20:28:09（北京时间），创建前核对本人在两个项目仓库的最新记录 |
 
 ### 内容与集成
 
