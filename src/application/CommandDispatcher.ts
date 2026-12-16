@@ -1,38 +1,12 @@
 import { isPromise } from 'node:util/types';
-import { CanvasCommand } from './CanvasCommand.js';
-import { SaveCommand } from './SaveCommand.js';
-import { ReadCommand } from './ReadCommand.js';
-import { BackCommand } from './BackCommand.js';
-import { FrontCommand } from './FrontCommand.js';
-import { AddToCommand } from './AddToCommand.js';
-import { UngroupCommand } from './UngroupCommand.js';
-import { GroupCommand } from './GroupCommand.js';
-import { CreateCommand } from './CreateCommand.js';
-import { DeleteCommand } from './DeleteCommand.js';
-import { HelpCommand } from './HelpCommand.js';
-import { InitCommand } from './InitCommand.js';
-import { MoveCommand } from './MoveCommand.js';
-import { ScaleCommand } from './ScaleCommand.js';
-import { SetCommand } from './SetCommand.js';
 import { InputError } from './InputError.js';
-import { ShowCommand } from './ShowCommand.js';
-import { TreeCommand } from './TreeCommand.js';
-import { UndoCommand } from './UndoCommand.js';
-import { RedoCommand } from './RedoCommand.js';
-import type { Command } from './Command.js';
+import { defaultCommandProviders } from './defaultCommands.js';
 import type { CommandExecutionContext, CommandNodeInfo, CommandParseContext } from './CommandContext.js';
 import type { CommandDescription } from './CommandDescription.js';
 import type { CommandExecutable, CommandProvider } from './CommandProvider.js';
 import type { CommandToken } from './CommandToken.js';
 import type { EditorSession } from './EditorSession.js';
 import type { ShapeFactory } from '../domain/ShapeFactory.js';
-
-interface CommandDefinition {
-  readonly syntax: string;
-  readonly description: string;
-  readonly requiresDocument?: boolean;
-  readonly parse?: (args: readonly CommandToken[]) => Command;
-}
 
 interface RegisteredCommand {
   readonly provider: CommandProvider;
@@ -77,11 +51,10 @@ function freezeArgs(tokens: readonly CommandToken[]): readonly CommandToken[] {
   return Object.freeze(tokens.map(token => Object.freeze({ value: token.value, quoted: token.quoted })));
 }
 
-/** The sole command-name dispatch over legacy built-ins or explicitly registered providers. */
+/** The sole command-name dispatch over registered CommandProvider instances. */
 export class CommandDispatcher {
-  readonly #definitions: ReadonlyMap<string, CommandDefinition>;
-  readonly #providers: ReadonlyMap<string, RegisteredCommand> | undefined;
-  readonly #providerDescriptions: readonly CommandDescription[] | undefined;
+  readonly #providers: ReadonlyMap<string, RegisteredCommand>;
+  readonly #descriptions: readonly CommandDescription[];
   readonly #readRoot: (() => CommandNodeInfo) | undefined;
 
   public constructor(
@@ -89,28 +62,6 @@ export class CommandDispatcher {
     private readonly factory: ShapeFactory,
     options?: CommandDispatcherOptions | readonly CommandProvider[],
   ) {
-    this.#definitions = new Map<string, CommandDefinition>([
-      ['init', { syntax: InitCommand.syntax, description: 'create an empty canvas', parse: args => InitCommand.parse(args) }],
-      ['read', { syntax: ReadCommand.syntax, description: 'read SVG', parse: args => ReadCommand.parse(args) }],
-      ['save', { syntax: SaveCommand.syntax, description: 'save SVG', requiresDocument: true, parse: args => SaveCommand.parse(args) }],
-      ['canvas', { syntax: CanvasCommand.syntax, description: 'query or resize canvas', requiresDocument: true, parse: args => CanvasCommand.parse(args) }],
-      ['create', { syntax: CreateCommand.syntax, description: 'create a shape', requiresDocument: true, parse: args => CreateCommand.parse(args, this.factory) }],
-      ['delete', { syntax: DeleteCommand.syntax, description: 'delete a subtree', requiresDocument: true, parse: args => DeleteCommand.parse(args) }],
-      ['move', { syntax: MoveCommand.syntax, description: 'translate a shape', requiresDocument: true, parse: args => MoveCommand.parse(args) }],
-      ['scale', { syntax: ScaleCommand.syntax, description: 'scale geometry', requiresDocument: true, parse: args => ScaleCommand.parse(args) }],
-      ['set', { syntax: SetCommand.syntax, description: 'set an attribute', requiresDocument: true, parse: args => SetCommand.parse(args) }],
-      ['group', { syntax: GroupCommand.syntax, description: 'group existing shapes', requiresDocument: true, parse: args => GroupCommand.parse(args) }],
-      ['ungroup', { syntax: UngroupCommand.syntax, description: 'ungroup a nested container', requiresDocument: true, parse: args => UngroupCommand.parse(args) }],
-      ['addto', { syntax: AddToCommand.syntax, description: 'reparent a shape', requiresDocument: true, parse: args => AddToCommand.parse(args) }],
-      ['front', { syntax: FrontCommand.syntax, description: 'move to front among siblings', requiresDocument: true, parse: args => FrontCommand.parse(args) }],
-      ['back', { syntax: BackCommand.syntax, description: 'move to back among siblings', requiresDocument: true, parse: args => BackCommand.parse(args) }],
-      ['tree', { syntax: TreeCommand.syntax, description: 'show document or subtree', requiresDocument: true, parse: args => TreeCommand.parse(args) }],
-      ['show', { syntax: ShowCommand.syntax, description: 'show attributes and parent', requiresDocument: true, parse: args => ShowCommand.parse(args) }],
-      ['help', { syntax: HelpCommand.syntax, description: 'show commands', parse: args => HelpCommand.parse(args, this.descriptions(), this.factory.descriptions()) }],
-      ['undo', { syntax: UndoCommand.syntax, description: 'undo an edit', requiresDocument: true, parse: args => UndoCommand.parse(args) }],
-      ['redo', { syntax: RedoCommand.syntax, description: 'redo an edit', requiresDocument: true, parse: args => RedoCommand.parse(args) }],
-    ]);
-
     if (options !== undefined && (options === null || typeof options !== 'object')) {
       throw new InputError('invalid command dispatcher options');
     }
@@ -124,49 +75,36 @@ export class CommandDispatcher {
     }
     this.#readRoot = readRoot;
 
-    const commands = normalized.commands;
-    if (commands !== undefined) {
-      const registered = this.registerProviders(commands);
-      this.#providers = registered.providers;
-      this.#providerDescriptions = registered.descriptions;
-    } else {
-      this.#providers = undefined;
-      this.#providerDescriptions = undefined;
-    }
+    const commands = normalized.commands ?? defaultCommandProviders(this.session, this.factory);
+    const registered = this.registerProviders(commands);
+    this.#providers = registered.providers;
+    this.#descriptions = registered.descriptions;
   }
 
   public execute(tokens: readonly CommandToken[]): readonly string[] {
     const name = tokens[0]?.value;
     if (name === undefined) return Object.freeze([]);
-    if (this.#providers !== undefined) return this.executeProvider(name, tokens.slice(1));
-    const definition = this.#definitions.get(name);
-    if (definition === undefined) throw new InputError(`unknown command: ${name}`);
-    if (definition.parse === undefined) throw new InputError(`command not implemented yet: ${name}`);
-    if (definition.requiresDocument) this.session.ensureDocument();
-    return definition.parse(tokens.slice(1)).execute(this.session);
+    return this.executeProvider(name, tokens.slice(1));
   }
 
   public descriptions(): readonly CommandDescription[] {
-    if (this.#providerDescriptions !== undefined) return this.#providerDescriptions;
-    return Object.freeze([...this.#definitions.values()].map(definition => Object.freeze({
-      syntax: definition.syntax, description: definition.description, implemented: definition.parse !== undefined,
-    })));
+    return this.#descriptions;
   }
 
   public names(): readonly string[] {
-    return Object.freeze([...(this.#providers ?? this.#definitions).keys()]);
+    return Object.freeze([...this.#providers.keys()]);
   }
 
   public has(name: string): boolean {
-    return (this.#providers ?? this.#definitions).has(name);
+    return this.#providers.has(name);
   }
 
   private executeProvider(name: string, rawArgs: readonly CommandToken[]): readonly string[] {
-    const entry = this.#providers!.get(name);
+    const entry = this.#providers.get(name);
     if (entry === undefined) throw new InputError(`unknown command: ${name}`);
     if (entry.requiresDocument) this.session.ensureDocument();
 
-    const parsed = this.parseWithScopedContext(name, entry.provider, freezeArgs(rawArgs));
+    const parsed = this.parseWithScopedContext(entry.provider, freezeArgs(rawArgs));
     if (isAsyncLike(parsed)) throw new InputError(`command ${name} parse must be synchronous`);
     if (!isExecutable(parsed)) throw new InputError(`command ${name} parse must return a command`);
 
@@ -176,7 +114,7 @@ export class CommandDispatcher {
     return Object.freeze([...output]);
   }
 
-  private parseWithScopedContext(name: string, provider: CommandProvider, args: readonly CommandToken[]): unknown {
+  private parseWithScopedContext(provider: CommandProvider, args: readonly CommandToken[]): unknown {
     let open = true;
     const context: CommandParseContext = Object.freeze({
       commands: () => {
