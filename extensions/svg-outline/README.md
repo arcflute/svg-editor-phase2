@@ -56,4 +56,16 @@ svg
 
 4. 使用上面的仓库样例命令打开 `flowchart.svg`，检查 `g#flowchart` 下依次出现 `g#node1`、`g#node2` 和 `line#arrow1`。对比普通窗口的观察结果。
 
-扩展通过 `registerDocumentSymbolProvider` 接入原生大纲，使用 `saxes` 解析编辑器当前文本。开始标签按顺序挂入父节点，结束标签退出当前层。自闭合标签也有对应的结束事件。此步只验证层级、顺序和名称，使用行级范围，精确源码定位另行验收。
+扩展通过 `registerDocumentSymbolProvider` 接入原生大纲，使用 `saxes` 解析编辑器当前文本。开始标签按顺序挂入父节点，结束标签退出当前层。自闭合标签也有对应的结束事件。
+
+## B03 大纲源码定位
+
+在扩展开发宿主中用文本编辑器打开 [navigation.svg](tests/fixtures/navigation.svg)，在“大纲”中展开 `svg` 和 `g#流程`。依次点击下面的节点，观察光标所在的标签。
+
+| 节点 | 预期位置 |
+| --- | --- |
+| `rect#start` | 第 3 行的 `rect`，其 id 和其余属性分布在第 4、5 行 |
+| `circle#终点` | 第 6 行的 `circle`，在“开始🚀”和 `</text>` 之后 |
+| `rect#left`、`rect#right` | 第 7 行左、右两个不同的 `rect`，往返点击时光标在两处切换 |
+
+每个符号的 `range` 从开始标签的 `<` 延伸到匹配的结束标签或自闭合标签的 `>` 之后。`selectionRange` 只覆盖开始标签里的完整标签名，包含可能的命名空间前缀。大纲里的 `#id` 用于区分节点。扩展把解析器的 UTF-16 偏移交给 `TextDocument.positionAt` 换算行列，由原生大纲负责跳转。
