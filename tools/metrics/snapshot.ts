@@ -1,10 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import type { Score } from './complexity.ts';
 
 export const groups = ['core', 'assembly', 'plugin', 'extension', 'unclassified'] as const;
 export type Group = typeof groups[number];
 export type Rule = [string, Exclude<Group, 'unclassified'>];
-export type Source = { path: string; group: Group; role: string; lines: number };
+export type Source = { path: string; group: Group; role: string; lines: number; score?: Score };
 export type Snapshot = { sha: string; files: Source[]; excluded: Map<string, number> };
 
 const roles: Record<string, string> = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
@@ -50,7 +51,8 @@ export function countLines(text: string): number {
 }
 
 // Git 输出用 NUL 切路径，用对象头中的字节长度切正文，避免中文和换行干扰边界。
-export function readSnapshot(repo: string, ref: string, rules = loadMapping()): Snapshot {
+export function readSnapshot(repo: string, ref: string, rules = loadMapping(),
+  analyze?: (path: string, text: string) => Score): Snapshot {
   const git = (args: string[], input?: string) => execFileSync('git', ['-C', repo, ...args], {
     input, maxBuffer: 128 * 1024 * 1024, windowsHide: true, stdio: 'pipe'
   });
@@ -84,8 +86,16 @@ export function readSnapshot(repo: string, ref: string, rules = loadMapping()): 
       const data = batch.subarray(newline + 1, end);
       offset = end + 1;
       if (data.includes(0)) { skip('二进制内容'); continue; }
-      files.push({ path, group: classify(path, rules), lines: countLines(data.toString('utf8')),
-        role: roles[path] ?? '待补充职责' });
+      const text = data.toString('utf8');
+      const file: Source = { path, group: classify(path, rules), lines: countLines(text),
+        role: roles[path] ?? '待补充职责' };
+      if (analyze) {
+        try { file.score = analyze(path, text); }
+        catch (error) {
+          throw new Error(sha + ' ' + (error instanceof Error ? error.message : String(error)));
+        }
+      }
+      files.push(file);
     }
   }
   return { sha, files, excluded };
