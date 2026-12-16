@@ -1,6 +1,6 @@
 # B · VS Code 扩展与指标工具交接
 
-**当前进度**　B01 至 B06 已提交。B07 已完成圈复杂度增量、两种候选提交的复算示例及架构图更新说明，PR 链接与创建时间待回填。联调后由 A 使用同一集成提交更新图和指标。
+**当前进度**　B01 至 B07 共 7 条 PR 均已提交，完整索引见文末。最后一条 [B07 #33](https://github.com/arcflute/svg-editor-phase2/pull/33) 已提交圈复杂度增量、两组复算示例与架构图更新说明。待组长按依赖顺序评审合并，联调后用同一集成提交更新图和指标。
 
 ## B01 · SVG 文件标记及过滤
 
@@ -241,7 +241,8 @@ B04 依赖 [#23](https://github.com/arcflute/svg-editor-phase2/pull/23)。按 #2
 | 实现提交 | `0f032202e44226c1a9474bf94aedb661d31e89ba`，共 10 个文件 |
 | 上一条 PR | [B06 #32](https://github.com/arcflute/svg-editor-phase2/pull/32)，北京时间 2026-12-17 00:48:09 创建 |
 | 最早新建时间 | 2026-12-17 01:08:09（北京时间） |
-| 本次 PR | 链接与创建时间待回填 |
+| 本次 PR | [#33](https://github.com/arcflute/svg-editor-phase2/pull/33) · 2026-12-17 01:29:39（北京时间），GitHub 创建时间为 `2026-12-16T17:29:39Z` |
+| 首次核对 | `p2/B/07-complexity` → `p2/B/06-git-metrics`，分支头为 `463686e7ab479037e68b9eb9ae6e08764c4c9b36`。创建时 2 个提交、11 个变更文件，包含本交接文档。PR 为 Open，无合并冲突 |
 
 ### PR 索引与合并顺序
 
@@ -253,7 +254,7 @@ B04 依赖 [#23](https://github.com/arcflute/svg-editor-phase2/pull/23)。按 #2
 | B04 | [#24](https://github.com/arcflute/svg-editor-phase2/pull/24) | 编辑刷新及恢复 |
 | B05 | [#31](https://github.com/arcflute/svg-editor-phase2/pull/31) | 安装、界面证据与基线图 |
 | B06 | [#32](https://github.com/arcflute/svg-editor-phase2/pull/32) | Git 文件职责与分类行数 |
-| B07 | 待回填 | 圈复杂度与图表更新方法 |
+| B07 | [#33](https://github.com/arcflute/svg-editor-phase2/pull/33) | 圈复杂度与图表更新方法 |
 
 依上表顺序合入。父 PR 合入后先让下一条 PR 改指 `develop`，复核差异后再删除父分支。本步不改动 CLI、插件或扩展运行代码。
 
