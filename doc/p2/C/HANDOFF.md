@@ -1,6 +1,6 @@
 # C 角色交接记录
 
-**当前状态**　C05（`tools/replay/` 黑盒字节比较器及自测）已完成本地实现、自测、根集成测试与真实 CLI 双运行字节比对验证，准备基于前置依赖分支 `p2/C/04-dir-plugin`（[PR #28](https://github.com/arcflute/svg-editor-phase2/pull/28)）推送并创建 C05 PR。下一步：回填 C05 PR 信息后，等待满 20 分钟进入最后一步 **C06**（三类回放素材、复现命令、扩展点/适配器总说明与完整交接汇总）。
+**当前状态**　C05（`tools/replay/` 黑盒字节比较器及自测）已完成本地实现、自测、根集成测试与真实 CLI 双运行字节比对验证，[PR #29](https://github.com/arcflute/svg-editor-phase2/pull/29) 已创建（`p2/C/05-replay-comparator` → `p2/C/04-dir-plugin`，`createdAt` 为北京时间 `2026-12-16 15:39:22`）并完成回填。待满 20 分钟间隔（不早于北京时间 `2026-12-16 15:59:22`）后进入最后一步 **C06**（三类回放素材、复现命令、扩展点/适配器总说明与完整交接汇总）。
 
 ## C01 · 通用命令注册分发
 
@@ -312,7 +312,8 @@ npm --prefix plugins/dir test
 | 依赖 PR | 连锁依赖 [PR #28](https://github.com/arcflute/svg-editor-phase2/pull/28)（及父链 [PR #25](https://github.com/arcflute/svg-editor-phase2/pull/25)、[PR #26](https://github.com/arcflute/svg-editor-phase2/pull/26)、[PR #27](https://github.com/arcflute/svg-editor-phase2/pull/27)） |
 | 改动文件 | `tools/replay/ByteDiff.mjs`、`tools/replay/SessionComparator.mjs`、`tools/replay/compare.mjs`、`tools/replay/compare.test.mjs`、`tools/replay/README.md`、`tests/p2/C/ReplayComparator.test.ts`、`doc/p2/C/HANDOFF.md` |
 | 上一 PR 与最早允许时间 | 已分页查询 `arcflute/svg-editor-phase2` 与 `arcflute/dsh-plugin` 中 `crazykunkun` 全部状态 PR；上一项 [#28](https://github.com/arcflute/svg-editor-phase2/pull/28) 创建于北京时间 `2026-12-16 15:10:30`（`2026-12-16T07:10:30Z`），本次最早允许时间 `2026-12-16 15:30:30`（已于 UTC `2026-12-16T07:33:35Z` 核实满足 ≥ 1200 秒） |
-| 本次 PR URL 与创建时间 | 待回填（创建 PR 后按 GitHub 真实 `createdAt` 与链接补记） |
+| 本次 PR URL 与创建时间 | [#29](https://github.com/arcflute/svg-editor-phase2/pull/29) · `2026-12-16 15:39:22`（UTC+8，GitHub `createdAt` 为 `2026-12-16T07:39:22Z`）；下一次新建 PR 最早北京时间：`2026-12-16 15:59:22`（UTC+8，须再查两库最新记录） |
+| 首次远端回读 | `OPEN`、非草稿，`p2/C/04-dir-plugin` ← `p2/C/05-replay-comparator`，初始 head 为 `c8fe42abfdd44a59d64eb0ce8c6e5652c2d348d6`，7 个变更文件含 `doc/p2/C/HANDOFF.md`（不含 `lab2-C/`）。回填提交仅更新本文件 |
 
 ### 本次功能与验收条件
 
