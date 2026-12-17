@@ -58,6 +58,8 @@ describe('SVG codec', () => {
   it('degrades the future box marker to ordinary g with a warning', () => {
     const result = codec.decode(wrap('<g id="b" data-kind="box"><text id="t" x="0" y="0">hi</text></g>'));
     expect(result.document.require('b')).toBeInstanceOf(Group);
+    expect(result.document.require('b').children.map(child => child.id)).toEqual(['t']);
+    expect(result.document.require('t').attributes.text).toBe('hi');
     expect(result.warnings).toEqual(['warning: imported box b as ordinary g']);
     expect(codec.encode(result.document)).not.toContain('data-kind');
   });
@@ -76,6 +78,17 @@ describe('SVG codec', () => {
     [wrap('<text x="0" y="0" font-size="20">hi</text>'), 'unknown attribute: font-size'],
     [wrap('<g style="fill: red"/>'), 'unknown attribute: style'],
     [wrap('<g onclick="bad()"/>'), 'unknown attribute: onclick'],
+    [wrap('<g data-kind="unknown"/>'), 'unsupported data-kind'],
+    [wrap('<g id="marked" data-kind="box&#10;other"/>'), 'unsupported data-kind'],
+    [wrap('<g stroke-width="bad"><path/></g>'), 'stroke-width must be a finite number'],
+    [wrap('<g data-kind="box">bad<path/></g>'), 'unexpected text in <g>'],
+    [wrap('<text id="t" x="0" y="0" text="bad"><path/></text>'), 'text content must be an XML text node: t'],
+    [wrap('<rect x="bad" y="2" width="3" height="4"><g data-kind="unknown"/></rect>'), 'x must be a finite number'],
+    [wrap('<g data-kind="unknown"><path/></g>'), 'unknown shape type: path'],
+    [wrap('<g data-kind=" "><path/></g>'), 'unknown shape type: path'],
+    [wrap('<path data-kind=""/>'), 'unknown shape type: path'],
+    [wrap('<rect x="1" y="2" width="-1" height="3" data-kind="box&#10;other"/>'), 'width must be non-negative'],
+    [wrap('<rect x="1" y="2" width="-1" height="1" data-kind="unknown"/>'), 'width must be non-negative'],
     [wrap('<rect x="0" y="0" width="1" height="2" data-kind="unknown"/>'), 'unsupported data-kind'],
     [wrap('<rect x="0" y="0" width="1" height="2"><g/></rect>'), 'not a container'],
     [wrap('<text x="0" y="0" text="attribute"/>'), 'XML text node'],
