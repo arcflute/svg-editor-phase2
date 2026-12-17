@@ -1,0 +1,33 @@
+{
+  "name": "@svgframe/plugin-shape-box",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "contributes": {
+    "shapes": [
+      "box"
+    ],
+    "attributes": [
+      "box-fill",
+      "box-label"
+    ]
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --test test/activation.test.ts test/contract.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}
