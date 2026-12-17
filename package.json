@@ -9,7 +9,7 @@
     "npm": ">=10"
   },
   "scripts": {
-    "cli": "tsx src/bootstrap/main.ts",
+    "cli": "node dist/bootstrap/main.js",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
@@ -18,7 +18,7 @@
     "@types/node": "22.15.3",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
-    "vite": "8.3.5",
+    "vite": "8.3.7",
     "vitest": "5.0.5"
   },
   "dependencies": {
