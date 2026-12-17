@@ -111,7 +111,10 @@ export class EditorSession {
   }
 
   private describeTree(shape: Shape): TreeNodeView {
-    return Object.freeze({ shape: shape.describe(), children: Object.freeze(shape.children.map(child => this.describeTree(child))) });
+    return Object.freeze({
+      shape: shape.describe(), container: shape.isContainer,
+      children: Object.freeze(shape.children.map(child => this.describeTree(child))),
+    });
   }
 
   private requireDocument(): SvgDocument {
