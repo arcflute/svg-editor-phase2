@@ -31,7 +31,7 @@ function fixture() {
     run('set r fill green');
     expect(state()).toEqual(['green', 2, 3, 0]);
   }
-  return { set, state, verifyRollback };
+  return { set, state, run, verifyRollback };
 }
 
 function shadow(promise: Promise<unknown>) {
@@ -43,6 +43,45 @@ describe('E01 synchronous attribute boundary', () => {
     const { set, state } = fixture();
     set({ handles: () => true, apply: edit => edit.setAllowed('r', 'fill', 'blue') });
     expect(state()).toEqual(['blue', 1, 2, 0]);
+  });
+
+  it.each(['object', 'function'])('closes the port before inspecting a returned %s', kind => {
+    const { set, state, run } = fixture();
+    const access: unknown[] = [];
+    const output = set({
+      handles: () => true,
+      apply(edit) {
+        edit.setAllowed('r', 'fill', 'blue');
+        return Object.defineProperty(kind === 'object' ? {} : () => {}, 'then', {
+          get() {
+            for (const op of [() => edit.find('r'), () => edit.setAllowed('r', 'fill', 'green')]) {
+              try { op(); access.push('accepted'); }
+              catch (error) { access.push(error instanceof Error ? error.message : error); }
+            }
+            return undefined;
+          },
+        });
+      },
+    });
+    expect(output).toEqual(['rect#r updated: fill=blue']);
+    expect(state()).toEqual(['blue', 1, 2, 0]);
+    expect(access).toEqual(['attribute edit port closed', 'attribute edit port closed']);
+    run('undo');
+    expect(state()).toEqual(['red', 1, 1, 1]);
+    expect(run('redo')).toEqual(output);
+    expect(state()).toEqual(['blue', 1, 2, 0]);
+  });
+
+  it('rolls back an uncaught port write from a then getter and preserves the old redo', async () => {
+    const { set, verifyRollback } = fixture();
+    expect(() => set({
+      handles: () => true,
+      apply(edit) {
+        edit.setAllowed('r', 'fill', 'blue');
+        return { get then() { edit.setAllowed('r', 'fill', 'green'); return undefined; } };
+      },
+    })).toThrow('attribute edit port closed');
+    await verifyRollback();
   });
 
   it.each([

@@ -58,6 +58,7 @@ export class AttributeHandlers {
     };
     try {
       const result: unknown = match.apply(Object.freeze(edit), target, attr, value);
+      current = undefined; // Inspecting the return value can run plugin getters.
       this.requireSynchronous(result);
     } finally {
       current = undefined;
