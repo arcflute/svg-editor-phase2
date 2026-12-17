@@ -19,5 +19,14 @@
       "box-fill",
       "box-label"
     ]
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --test test/activation.test.ts test/contract.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
   }
 }
