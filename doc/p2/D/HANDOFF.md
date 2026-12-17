@@ -1,6 +1,6 @@
 # D 组交接记录
 
-**当前进度**　chinacodeking（jhcoding）· D04 已完成实现与测试，本地复验通过，[PR #15](https://github.com/arcflute/svg-editor-phase2/pull/15) 已创建（暂以 D03 分支为依赖目标）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、D03 [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14) 仍开放。下一步 D05。
+**当前进度**　chinacodeking（jhcoding）· D05 已完成实现与测试，本地复验通过，[PR #16](https://github.com/arcflute/svg-editor-phase2/pull/16) 已创建（暂以 D04 分支为依赖目标）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、D03 [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14)、D04 [PR #15](https://github.com/arcflute/svg-editor-phase2/pull/15) 仍开放。下一步 D06。
 
 ## D01 · 通用 ShapeProvider 注册、构造与参数描述
 
@@ -281,3 +281,64 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' 'create text t1 20 45 "你�
 
 - 需 A/其他角色知悉：后续 box 的容器类将覆盖 `assertCanDetachChild` 与 `assertCanUngroup`；这些是受保护钩子而非新增公共命令。
 - D05 将新增 `plugins/box/` 的 `BoxProvider` 与可加载入口，使用 `displayKind='g'`、`dataKind='box'` 和本步结构钩子；随后 D06 补序列化/读回/损坏拒绝，D07 补 `box-fill`/`box-label` 处理器。
+
+## D05 · box 包的构造、派生 ID 与整体操作
+
+| 项目 | 记录 |
+|---|---|
+| 成员与角色 | chinacodeking（jhcoding），角色 D |
+| 分支与目标 | `p2/D/05-box-package` → `p2/D/04-structure-guards`（依赖链暂指向 D04 分支；父 PR 合入后改指 `develop` 并复查差异） |
+| 父基线 | `f224b9a243aa30f86d1ccbc529a540fb66d5c7c6`（D04 分支 head） |
+| 实现及测试提交 | [`b215d4efa10e00117c584429f402dee9fb36611f`](https://github.com/arcflute/svg-editor-phase2/commit/b215d4efa10e00117c584429f402dee9fb36611f) |
+| 依赖及顺序 | 依赖 D01–D04（[PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、[PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、[PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14)、[PR #15](https://github.com/arcflute/svg-editor-phase2/pull/15)）；合并顺序依次为 #11 → #12 → #14 → #15 → 本 PR。 |
+| 上一 PR 与最早时间 | 上一 PR 为 [PR #15](https://github.com/arcflute/svg-editor-phase2/pull/15)，创建于 2026-12-15 17:15:26（北京时间）；最早可于 2026-12-15 17:35:26（北京时间）新建本 PR。以下均为北京时间（UTC+8）。 |
+| 本次 PR 与创建时间 | [PR #16](https://github.com/arcflute/svg-editor-phase2/pull/16) · 2026-12-15 17:35:59（UTC+8，GitHub `created_at` 为 `2026-12-15T09:35:59Z`），目标分支暂为 `p2/D/04-structure-guards`。 |
+| 创建后回读 | OPEN、非草稿；`p2/D/04-structure-guards` ← `p2/D/05-box-package`；创建时 head 为 `63203c3bba19bbd18a852919c911b203c21de8f3`；9 个变更文件含 `doc/p2/D/HANDOFF.md`；检查任务 0 项、提交状态 0 项（未取得 CI 通过结果）。父 PR 合入后须改指 `develop` 并复查差异。 |
+| 下次最早新建 PR | 2026-12-15 17:55:59（UTC+8）；新建前须再次分页查询两仓库本人全部状态 PR。 |
+| 修改文件 | `src/application/CreateCommand.ts`、`src/domain/ShapeDescription.ts`、`src/domain/ShapeKinds.ts`（新增）、`plugins/box/package.json`（新增）、`plugins/box/src/Box.ts`（新增）、`BoxProvider.ts`（新增）、`index.ts`（新增）、`tests/p2/D/BoxPackage.test.ts`（新增）、本文件。 |
+
+### 行为、接口与接入
+
+- 新增 [ShapeKinds.ts](../../../src/domain/ShapeKinds.ts)：`ShapeKinds.kindOf(description)` 返回 `description.kind ?? description.type`，作为 D 提供的“形状描述 → 逻辑类型”映射；`ShapeDescription` 增加可选 `kind`。`Box` 继承 `Group`，显示/序列化类型保持 `g`，`describe()` 增加 `kind: 'box'`。A 可把 `ShapeKinds.kindOf` 传给 E 的 `AttributeHandlers`/`TreeDecorators`，逻辑类型为 `box`、显示类型为 `g`；未改 E 的代码。
+- [BoxProvider.ts](../../../plugins/box/src/BoxProvider.ts)：注册名 `box`，参数 `x/y/w/h/label`（`w→width`、`h→height`、`label` 为必填引用文本）；构造 `rect#<id>-rect`（默认 `fill=#4a90d9`）与 `text#<id>-label`（坐标 `x+20`、`y+h/2+5`，文本为 label），顺序为先矩形后文字，并允许追加调用方提供的子节点。派生 ID 冲突由文档整子树 ID 检查拒绝并整条命令回滚。
+- [Box.ts](../../../plugins/box/src/Box.ts) 复用 D04 结构钩子：直接删除/移出 `<id>-rect` 或 `<id>-label` 报 `cannot detach required child: <id>`，`ungroup box` 报 `cannot ungroup composite shape: <id>`（与原题 §4.4/§4.2 文案一致）；删除整个 box、移动/缩放 box、收编到组、嵌套 `create box … in <box>` 均正常。上述行为由真实 `ShapeFactory`、`EditorSession` 与 `CommandDispatcher` 验证。
+- [CreateCommand.ts](../../../src/application/CreateCommand.ts) 使用提供者的逻辑类型输出摘要；当显示类型与逻辑类型不同时追加显示子树细节。`create box n1 120 100 160 60 "开始"` 的实际输出为 `box#n1 created (g#n1 + rect#n1-rect + text#n1-label)`，内置六图形的输出不变。`move/delete/scale/group` 等共享命令的摘要仍使用 `shape.type`（显示类型 `g`）；要让 §6.1 B 的 `box#` 摘要完整复现，A/C 集成需用 `ShapeKinds.kindOf` 一类的逻辑类型映射。此点列入待联调，不在本步改他人命令。
+- 新增 [package.json](../../../plugins/box/package.json)（名称 `@svgframe/plugin-shape-box`，当前 `contributes` 仅含 `shapes: ["box"]`）与 [index.ts](../../../plugins/box/src/index.ts)：默认导出同步 `activate(context, options)`，每次激活注册新的 `shapes/box` 提供者实例。D06 将补 `displayKind='g'`、`dataKind='box'`、`readElement` 与序列化；D07 将补 `box-fill`/`box-label` 处理器及 manifest attributes；因此本步尚未声明 XML 身份，避免在读到 `data-kind="box"` 时因尚无读回逻辑而与 `g` 提供者冲突。
+- 已知中间状态：D05 尚未实现读回、保存往返、fill/label 传播；这些分别属于 D06/D07。`Box` 作为 Group 的移动/缩放/删除/分组/嵌套、派生 ID 冲突原子性与结构保护已实现。插件包入口当前指向 TypeScript 源文件，并相对导入内核领域模块；最终公共导出/编译路径与宿主加载由 A 收口，D08 做独立包与边界核验。
+
+### 验证与复现
+
+环境同前：Windows 11、Node.js v22.24.0、npm 10.9.9、Vitest 5.0.5。未修改根依赖或锁文件。
+
+| 检查 | 实际结果 |
+|---|---|
+| `npm run typecheck` | 退出 0（包含被测试导入的 `plugins/box/src`） |
+| `npm test -- tests/p2/D/BoxPackage.test.ts --reporter=verbose` | 1 文件 6/6 通过 |
+| `npm test` | 26 文件 415/415 通过（D04 基线 25 文件 409 项） |
+| `npm run build` | 退出 0（根构建仍只含 `src`） |
+| `git diff --check` | 退出 0 |
+| 编译入口兼容冒烟 | 退出 0，stderr 0 字节；未加载 box 时 stdout SHA-256 仍为 `0f77f2465a0738b0a3f01c134920bfa98828206738eb3cfc21a81cdc2efa2663` |
+
+复现命令：
+
+```sh
+npm run typecheck
+npm test -- tests/p2/D/BoxPackage.test.ts --reporter=verbose
+npm test
+npm run build
+git diff --check
+```
+
+新增 6 项测试覆盖：插件激活注册 fresh `shapes/box`；工厂参数元数据与 box 子件布局/逻辑类型；真实 `create` 命令的 box 摘要与树查询；整体 move/group/嵌套/undo 与拒绝 ungroup；必要子件的删除/移出/分组守卫；box 自身、派生 rect/label ID 冲突时的整条命令回滚与无残留。
+
+### AI 建议、复查与人工确认
+
+- AI 依据 §4.4 与 §6.1 B 的两个样例确定默认 `fill=#4a90d9`、标签位置 `x+20, y+h/2+5`、矩形/文字顺序和 box 创建摘要；三个样例数值（n1/n2）均可复算。`y` 的居中公式是从两处高度为 60 的例子推得的项目选择，已记录，待成员/教师如有新样例再校准。
+- 逻辑/显示类型采用 `ShapeDescription.kind` + `ShapeKinds.kindOf` + `shape.type=g`，与 E 已交付的 `TreeDecorators`/`AttributeHandlers` 注入式 `kindOf` 接口一致。已有 box 创建摘要精确匹配原题示例；其他命令摘要的逻辑类型显示留待 A/C 统一接线。
+- 复查了历史克隆链：`Box.clone` 保留真实类与 kind；move/delete/undo 后重新查询 box 仍为逻辑 box；失败操作不改变文档（测试覆盖）。
+- **成员本人（chinacodeking）人工复核待确认**；以上为 AI 在本机实际执行的结果。
+
+### 待联调与下一步
+
+- A 需为 box 提供/确认内核公开导出路径与插件加载方式（当前包入口为 TS 源、相对导入内核）；D08 将据此补齐独立包验证与边界核验。A/C 需在共享命令摘要与 E 的 `kindOf` 注入处使用 `ShapeKinds.kindOf` 以复现 `box#` 逻辑名称。
+- D06 将补 `displayKind='g'`、`dataKind='box'`、`readElement`、保存/读回与损坏拒绝；D07 补 `box-fill`/`box-label` 处理器与 `attributes` 清单；D08 补完整 box 契约测试、读回 ADR 与独立包边界/接入证明。

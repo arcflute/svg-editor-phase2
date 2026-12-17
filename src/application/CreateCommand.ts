@@ -35,6 +35,9 @@ export class CreateCommand extends EditCommand {
   public override apply(candidate: SvgDocument, factory: ShapeFactory): readonly string[] {
     const shape = factory.create(this.type, this.id, this.#attributes);
     candidate.insert(shape, this.parentId);
-    return [`${shape.type}#${shape.id} created${this.parentId === undefined ? '' : ` in g#${this.parentId}`}`];
+    const detail = shape.type === this.type
+      ? ''
+      : ` (${shape.type}#${shape.id}${shape.children.map(child => ` + ${child.type}#${child.id}`).join('')})`;
+    return [`${this.type}#${shape.id} created${detail}${this.parentId === undefined ? '' : ` in g#${this.parentId}`}`];
   }
 }
