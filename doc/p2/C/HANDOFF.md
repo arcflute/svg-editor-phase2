@@ -1,6 +1,6 @@
 # C 角色交接记录
 
-**当前状态**　C04（独立 `plugins/dir/` 插件包与目录适配器）已完成本地实现、独立包构建/测试、真实临时目录与根集成验证，[PR #28](https://github.com/arcflute/svg-editor-phase2/pull/28) 已创建（`p2/C/04-dir-plugin` → `p2/C/03-stats-plugin`，`createdAt` 为北京时间 `2026-12-16 15:10:30`，**待组长制作接入证明**）并完成回填。待满 20 分钟间隔（不早于北京时间 `2026-12-16 15:30:30`）后进入 **C05**（`tools/replay/` 黑盒字节比较器）。
+**当前状态**　C05（`tools/replay/` 黑盒字节比较器及自测）已完成本地实现、自测、根集成测试与真实 CLI 双运行字节比对验证，[PR #29](https://github.com/arcflute/svg-editor-phase2/pull/29) 已创建（`p2/C/05-replay-comparator` → `p2/C/04-dir-plugin`，`createdAt` 为北京时间 `2026-12-16 15:39:22`）并完成回填。待满 20 分钟间隔（不早于北京时间 `2026-12-16 15:59:22`）后进入最后一步 **C06**（三类回放素材、复现命令、扩展点/适配器总说明与完整交接汇总）。
 
 ## C01 · 通用命令注册分发
 
@@ -297,3 +297,66 @@ npm --prefix plugins/dir test
 - **替身与范围**：`plugins/dir/test/dir.test.mjs` 既包含内存 `DirectoryPort` 替身（覆盖反转输入稳定排序与读失败恢复），也包含真实 `NodeDirectoryAdapter` 临时目录测试；根集成测试通过 `options.cwd` 隔离临时工作目录与文档目录。
 - **组长接入提醒**：方式 B 加载 `./plugins/dir` 前须执行 `npm --prefix plugins/dir ci && npm --prefix plugins/dir run build` 生成 `plugins/dir/dist/index.js`；生产启动时不传 `options.cwd` 即可默认读取 CLI 进程 `process.cwd()`。
 - **下一步**：完成 C04 PR 创建与回填后，间隔 ≥ 20 分钟进入 **C05**（`tools/replay/` 黑盒字节比较器及自测）。
+
+---
+
+## C05 · 黑盒字节比较器及自测
+
+| 项目 | 记录 |
+|---|---|
+| 成员与角色 | `crazykunkun`（本地 Git 作者 `linyc`），角色 C（命令分发、stats、dir 与回放工具） |
+| 本步编号 | C05（字节比较器及自测，验证空格差异及退出码） |
+| 分支与目标 | `p2/C/05-replay-comparator` → `p2/C/04-dir-plugin`（因 PR #28 尚未合入而连锁指向父分支；父链 PR #25 → #26 → #27 → #28 合入后再改指 `develop`） |
+| 父基线 | `337a05e40bdba4c74f7362708e4a6a8c892b61b1`（`p2/C/04-dir-plugin` 最终回填提交） |
+| 实现提交 SHA | `be96ce2f41b2608a3d12d3aad082407eb4a064bf` |
+| 依赖 PR | 连锁依赖 [PR #28](https://github.com/arcflute/svg-editor-phase2/pull/28)（及父链 [PR #25](https://github.com/arcflute/svg-editor-phase2/pull/25)、[PR #26](https://github.com/arcflute/svg-editor-phase2/pull/26)、[PR #27](https://github.com/arcflute/svg-editor-phase2/pull/27)） |
+| 改动文件 | `tools/replay/ByteDiff.mjs`、`tools/replay/SessionComparator.mjs`、`tools/replay/compare.mjs`、`tools/replay/compare.test.mjs`、`tools/replay/README.md`、`tests/p2/C/ReplayComparator.test.ts`、`doc/p2/C/HANDOFF.md` |
+| 上一 PR 与最早允许时间 | 已分页查询 `arcflute/svg-editor-phase2` 与 `arcflute/dsh-plugin` 中 `crazykunkun` 全部状态 PR；上一项 [#28](https://github.com/arcflute/svg-editor-phase2/pull/28) 创建于北京时间 `2026-12-16 15:10:30`（`2026-12-16T07:10:30Z`），本次最早允许时间 `2026-12-16 15:30:30`（已于 UTC `2026-12-16T07:33:35Z` 核实满足 ≥ 1200 秒） |
+| 本次 PR URL 与创建时间 | [#29](https://github.com/arcflute/svg-editor-phase2/pull/29) · `2026-12-16 15:39:22`（UTC+8，GitHub `createdAt` 为 `2026-12-16T07:39:22Z`）；下一次新建 PR 最早北京时间：`2026-12-16 15:59:22`（UTC+8，须再查两库最新记录） |
+| 首次远端回读 | `OPEN`、非草稿，`p2/C/04-dir-plugin` ← `p2/C/05-replay-comparator`，初始 head 为 `c8fe42abfdd44a59d64eb0ce8c6e5652c2d348d6`，7 个变更文件含 `doc/p2/C/HANDOFF.md`（不含 `lab2-C/`）。回填提交仅更新本文件 |
+
+### 本次功能与验收条件
+
+1. 在 `tools/replay/` 实现无第三方依赖的 Node 22 原生 ESM 黑盒字节比较器：
+   - [ByteDiff.mjs](../../../tools/replay/ByteDiff.mjs)：使用 `Buffer.compare` 与 SHA-256 逐字节对比 `stdout` / `stderr` 原始字节流；任何差异均精准定位首个差异字节偏移、1-based 行号/列号、十六进制字节值及上下文片段（涵盖单空格 `[FILE] demo.svg` vs `[FILE]  demo.svg`、尾空格、`\r\n` vs `\n`）。
+   - [SessionComparator.mjs](../../../tools/replay/SessionComparator.mjs)：接收任意两条命令与相同 `Buffer` 输入，校验退出状态/信号与双流原始字节；内置 `canonicalizePath` 与 `isPathInsideOrEqual` 解析符号链接路径（如 macOS `/var` → `/private/var`），强制拒绝位于 `cwd` 或 `fixtureDir` 内部的 `--log-dir`（防污染 `dir` 输出），默认在 `os.tmpdir()` 生成日志目录；支持 `--fixture-dir` 分别复制到隔离临时工作目录执行 A/B 并自动清理。
+   - [compare.mjs](../../../tools/replay/compare.mjs)：CLI 入口，支持 `--cmd-a` / `--cmd-a-json`、`--cmd-b` / `--cmd-b-json`、`--input` / `--empty-input`、`--cwd`、`--fixture-dir`、`--log-dir`、`--timeout`、`--json`；退出码严格为 `0`（完全一致）、`1`（状态/信号/stdout/stderr 任意字节差异）、`2`（参数或日志路径非法、启动失败）。
+2. 未修改 `src/*`、`plugins/*` 或根构建配置。
+
+### 公开接口与调用示例
+
+组长 A09 真实双装配对比调用示例：
+
+```sh
+node tools/replay/compare.mjs \
+  --cmd-a "node dist/bootstrap/main.js" \
+  --cmd-b "node dist/bootstrap/main.js --config plugins.config.json" \
+  --input <session-file> \
+  --fixture-dir <fixture-dir>
+```
+
+### 环境、真实测试命令与结果
+
+- 环境：macOS (`darwin arm64`)，Node.js `v22.24.0`（`npm 10.9.9`），Vitest `5.0.5`。
+
+| 检查项 | 命令 | 结果 | 状态 |
+|---|---|---|---|
+| 比较器自带自测 | `node --test tools/replay/compare.test.mjs` | 5/5 通过（覆盖单空格/尾空格/CRLF、退出码 0/1/2、`logDir` 防污染、夹具目录隔离） | 通过 |
+| 插件包回归 | `npm --prefix plugins/stats test && npm --prefix plugins/dir test` | `stats` 6/6、`dir` 4/4 通过 | 通过 |
+| 角色 C 严格测试 | `NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/p2/C/ --reporter=verbose` | 5 文件 24/24 通过（含 C05 4 项 Vitest 集成测试） | 通过 |
+| 根项目类型检查与全量测试 | `npm run typecheck && npm test` | 26 文件 417/417 通过（较 C04 +1 文件 +4 项） | 通过 |
+| 根项目构建与差异检查 | `npm run build && git diff --check` | 退出码 0 | 通过 |
+| 黑盒比较器真实 CLI 冒烟对照 | `node tools/replay/compare.mjs --cmd-a "node dist/bootstrap/main.js" --cmd-b "node dist/bootstrap/main.js" --input <tmp> --log-dir <tmp-log>` | 退出码 0，`MATCH`，`stdout` 303 字节 SHA-256 `011c30b29639e33b95c564f3b830f7a3a237c545b5161d600c62a1d1f99ae334`，`stderr` 0 字节 | 通过 |
+| C06 三类回放素材与 A09 真实双装配入口对比 | — | — | 未执行 / 待 C06 与 A09 |
+
+### AI 建议核查与人工确认
+
+- **AI 建议与检查修正**：
+  1. 初稿在 `.mjs` 模块 `ByteDiff.mjs` 与 `SessionComparator.mjs` 误写了 TypeScript `public` 关键字，自审发现后立即移除为标准 JS ESM 方法。
+  2. 初次运行自测发现两点：其一 `[FILE] demo.svg` 与 `[FILE]  demo.svg` 首个差异字节在偏移 `7`（`0x64` vs `0x20`）而非 `6`；其二 `normalizeCommand` 不应拒绝后续位置参数中的空字符串（如 `node -e ""`），仅要求命令数组非空且 `argv[0]` 非空字符串。修正后全部自测与全量回归一次通过。
+- **人工核查状态**：**待本人确认**（本步由定时任务自动执行并验证；请本人复跑 `PATH="/Users/tomato/.nvm/versions/node/v22.24.0/bin:$PATH" node --test tools/replay/compare.test.mjs && PATH="/Users/tomato/.nvm/versions/node/v22.24.0/bin:$PATH" npm test -- tests/p2/C/ReplayComparator.test.ts --reporter=verbose` 核对）。
+
+### 风险、替身范围与后续集成说明
+
+- **替身与范围**：单空格/状态码差异测试使用 `node -e` 假入口验证；真实双入口比较（方式 A vs 方式 B `--config`）由 **C06** 先准备三类素材并以 `final`/单入口预验证，最终由 **A09** 传入真实双入口。
+- **下一步**：完成 C05 PR 创建与回填后，间隔 ≥ 20 分钟进入 **C06**（三类回放素材与最终总交接）。
