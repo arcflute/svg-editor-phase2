@@ -40,26 +40,35 @@ export class AttributeHandlers {
   }
 
   private apply(match: AttributeHandler, candidate: SvgDocument, target: NodeInfo, attr: string, value: string): void {
-    // A handler may retain these functions. Never expose the candidate after apply returns.
+    // Keep the first port failure even if the handler catches it and returns normally.
     let current: SvgDocument | undefined = candidate;
-    const document = () => {
+    let failure: { error: unknown } | undefined;
+    const withCandidate = <T>(operation: (document: SvgDocument) => T): T => {
       if (!current) throw new InputError('attribute edit port closed');
-      return current;
+      if (failure) throw failure.error;
+      try {
+        return operation(current);
+      } catch (error) {
+        failure = { error };
+        throw error;
+      }
     };
     const edit: EditPort = {
-      find: id => {
-        const found = document().find(id);
+      find: id => withCandidate(document => {
+        const found = document.find(id);
         return found && this.describe(found);
-      },
-      setAllowed: (id, name, raw) => {
-        this.setAllowed(document().require(id), name, { value: raw, quoted: false });
-      },
+      }),
+      setAllowed: (id, name, raw) => withCandidate(document => {
+        this.setAllowed(document.require(id), name, { value: raw, quoted: false });
+      }),
     };
     try {
       const result: unknown = match.apply(Object.freeze(edit), target, attr, value);
       this.requireSynchronous(result);
+      if (failure) throw failure.error;
     } finally {
       current = undefined;
+      failure = undefined;
     }
   }
 

@@ -1,6 +1,6 @@
 # E 组交接记录
 
-**当前进度**　LWJLYQ · E01 已完成实现及本地检查，[PR #3](https://github.com/arcflute/svg-editor-phase2/pull/3) 已创建，等待评审。成员本人已确认 E01 验收通过，下一步为 E02 属性事务。
+**当前进度**　LWJLYQ · E01 本人验收通过。[PR #3](https://github.com/arcflute/svg-editor-phase2/pull/3) 待合入。E02 已完成实现、事务 ADR 和本地验证，[草稿 PR #4](https://github.com/arcflute/svg-editor-phase2/pull/4) 已创建，成员本人验收通过。下一步为 E03 通用树后缀。
 
 ## E01 · set 的属性处理器匹配与冲突拒绝
 
@@ -59,3 +59,43 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' 'set r1 width 1e2' 'set r1 
 **AI 建议与检验**　初版仅约定同步 apply。复核 TypeScript 的 void 回调后发现 async 函数也能通过编译，可能在命令返回后继续写入。增加运行时检查及过期端口测试。独立测试由 10 项增至 11 项，异步处理器写入后命令被拒绝，原颜色保持不变。以上为自动验证。
 
 **本人验收（LWJLYQ）**　已亲自运行 E01 的 11 项测试，全部通过。CLI 手动验证符合预期，非法 label 被拒绝，颜色保持蓝色，撤销后恢复红色。本人认可同步处理器设计，保留异步拒绝和过期端口保护。
+
+## E02 · 候选文档的原子提交与失败回滚
+
+| 项目 | 记录 |
+|---|---|
+| 成员及范围 | LWJLYQ · E · Phase 2 §3.2–3.4 的属性事务，使用模拟复合处理器。 |
+| 分支与目标 | `p2/E/02-transaction` → `p2/E/01-attribute-handler`，最终目标 `develop`。 |
+| 基线与依赖 | 统一起点 `1cdd4c231d9ecf05c8f7e09989fc2a2ddbfc0558`，父分支 E01 已验收提交 `e588a5ae017b112eef0dc7446a06aceb3478fd91`。 |
+| 实现及测试 | [`a744f4ccaf5127a592e80142ce9c2d5c622ace65`](https://github.com/arcflute/svg-editor-phase2/commit/a744f4ccaf5127a592e80142ce9c2d5c622ace65) |
+| 上一 PR 与最早时间 | [E01 #3](https://github.com/arcflute/svg-editor-phase2/pull/3) 创建于 2026-12-14 21:28:19，本次最早 2026-12-14 21:48:19。以下均为北京时间（UTC+8）。 |
+| 本次 PR 与创建时间 | [E02 #4](https://github.com/arcflute/svg-editor-phase2/pull/4) · 2026-12-14 21:54:49，与 #3 相隔 26 分 30 秒。已核实来源、临时目标及 5 个变更文件含本交接。GitHub 创建时未返回检查项。 |
+| 下次最早新建 PR | 2026-12-14 22:14:49，新建前须复查两库。 |
+| 修改文件 | `src/application/AttributeHandlers.ts`、`src/application/EditPort.ts`、`tests/p2/E/AttributeTransaction.test.ts`、[事务 ADR](ADR-01-attribute-transaction.md) 和本交接。 |
+
+### 契约与集成顺序
+
+`SetCommand.apply` 继续调用 `AttributeHandlers.set`。禁用或零命中仍走原白名单。单命中时，`AttributeHandlers.apply` 将同一候选交给同步端口。例如在一次处理器调用中依次执行 `edit.setAllowed('r', 'fill', 'blue')` 和 `edit.setAllowed('t', 'text', 'new')`，成功后仅由 `EditorSession.executeEdit` 提交一次。重做直接恢复结果快照。
+
+端口抛错后，后续访问和正常返回都会再次抛出首个端口错误。处理器直接抛错也会中止命令。候选丢弃，不调用默认处理器、不清空 redo。错误经 `src/cli/CliShell.ts` 的 `run` 输出为单行，如 `error: width must be non-negative`。未命中的可选查询 `find` 仍返回 `undefined`。
+
+先合入 #3，再由组长把 E02 改指 `develop`，复查差异后再清理父分支。不要把 E02 合回 E01。沿用 E01 接线要求，A 在 `src/bootstrap/main.ts` 的装配处收集处理器及类型映射，C 的 set 解析入口将它们经 `AttributeHandlers` 传入 `SetCommand.parse`。D 的真实 box 待联调。E02 没有新增装配参数。
+
+### 验收与复现
+
+macOS arm64，Node.js 22.24.0，npm 10.9.9。复用已安装依赖。
+
+| 检查 | 实测结果 |
+|---|---|
+| `npm test -- tests/p2/E/AttributeTransaction.test.ts --reporter=verbose` | E01 上初测 3 通过、1 失败，修复后 4/4 通过。 |
+| `npm run typecheck`、`npm test`、`npm run build` | 全部退出 0，23 个文件，408/408 通过。 |
+| E01 上述 CLI 回放命令 | 构建后 stdout 与 stderr 的 SHA-256 均与原基线一致。三次颜色为 blue、red、blue，非法 label 被拒绝。 |
+| `git diff --check`、`git diff --cached --check` | 实现及测试通过。 |
+
+1. 正常提交同时更新矩形和文字，原 redo 分支清空。一次 undo 恢复两项，一次 redo 恢复新值与输出，处理器仅调用一次。
+2. 失败前已有两条 undo 和一条 redo。部分写入后抛错，树、路径、保存内容及历史状态均不变。分别在保存内容相同和不同的情形执行 redo、undo、undo、redo，逐次核对内容。失败后留存端口的读写均被拒绝。
+3. 测试使用真实会话、图形和 XML 编码器，替换文件存储、处理器及逻辑类型映射。dirty 由测试与成功保存时的完整树比较。E04 的状态通知、E05 的星号插件及真实 box 均未在此验收。
+
+**AI 建议与复核**　原有候选机制可处理直接抛错，初测发现处理器捕获第二次非法写入后仍可正常返回。保留会话和历史的原有提交边界，在端口记住首次失败。复验确认合法重试也无法提交部分更改，原 redo 仍可执行，下条独立命令可成功。
+
+**本人验收（LWJLYQ）**　E02 的 4 项测试全部通过，CLI 行为符合预期。本人认可原子提交和失败回滚设计。
