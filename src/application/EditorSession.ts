@@ -7,22 +7,34 @@ import type { Shape } from '../domain/Shape.js';
 import type { ShowView, TreeNodeView, TreeView } from './DocumentView.js';
 import type { EditCommand } from './EditCommand.js';
 import type { HistoryStatus } from './HistoryStatus.js';
+import type { DocumentStateEvent, DocumentStateObserver } from './DocumentStateObserver.js';
 import type { DocumentStore } from './DocumentStore.js';
 import type { SvgCodec } from './SvgCodec.js';
 
 export class EditorSession {
-  #state: Readonly<{ document: SvgDocument | null; history: HistoryManager; path: string | null }> = Object.freeze({
-    document: null, history: HistoryManager.afterDocumentOperation(), path: null,
+  readonly #observers: readonly DocumentStateObserver[];
+  #notifying = false;
+  #state: Readonly<{
+    document: SvgDocument | null;
+    history: HistoryManager;
+    path: string | null;
+    baseline: TreeView | null;
+  }> = Object.freeze({
+    document: null, history: HistoryManager.afterDocumentOperation(), path: null, baseline: null,
   });
 
-  public constructor(private readonly factory: ShapeFactory, private readonly store?: DocumentStore, private readonly codec?: SvgCodec) {}
+  public constructor(private readonly factory: ShapeFactory, private readonly store?: DocumentStore,
+    private readonly codec?: SvgCodec, observers: readonly DocumentStateObserver[] = [],
+    private readonly onObserverError?: (error: unknown) => void) {
+    this.#observers = Object.freeze([...observers]);
+  }
 
   public ensureDocument(): void { this.requireDocument(); }
 
   public initialize(width: number, height: number): Readonly<{ width: number; height: number }> {
     const candidate = new SvgDocument(width, height);
     const result = Object.freeze({ width: candidate.width, height: candidate.height });
-    this.#state = Object.freeze({ document: candidate, history: HistoryManager.afterDocumentOperation(), path: null });
+    this.commit('init', candidate, HistoryManager.afterDocumentOperation(), null);
     return result;
   }
 
@@ -32,7 +44,7 @@ export class EditorSession {
     const result = Object.freeze([...command.apply(candidate, this.factory)]);
     const entry = new HistoryEntry(command, before, candidate, result);
     const history = this.#state.history.record(entry);
-    this.#state = Object.freeze({ ...this.#state, document: candidate, history });
+    this.commit('edit', candidate, history);
     return result;
   }
 
@@ -48,8 +60,7 @@ export class EditorSession {
     const decoded = codec.decode(xml);
     const candidate = decoded.document.clone();
     const output = Object.freeze([...decoded.warnings, `read ${path} (${candidate.elementCount} elements)`]);
-    const next = Object.freeze({ document: candidate, path: location, history: HistoryManager.afterDocumentOperation() });
-    this.#state = next;
+    this.commit('read', candidate, HistoryManager.afterDocumentOperation(), location);
     return output;
   }
 
@@ -63,10 +74,10 @@ export class EditorSession {
     try { location = store.resolve(requested); }
     catch { throw new InputError(`cannot write file: ${requested}`); }
     const output = Object.freeze([`saved to ${requested} (${document.elementCount} elements)`]);
-    const next = Object.freeze({ document, path: location, history: HistoryManager.afterDocumentOperation() });
-    try { store.writeAtomic(location, xml); }
-    catch { throw new InputError(`cannot write file: ${requested}`); }
-    this.#state = next;
+    this.commit('save', document, HistoryManager.afterDocumentOperation(), location, () => {
+      try { store.writeAtomic(location, xml); }
+      catch { throw new InputError(`cannot write file: ${requested}`); }
+    });
     return output;
   }
 
@@ -77,26 +88,29 @@ export class EditorSession {
     const candidate = document.clone();
     candidate.resize(width, height);
     const output = Object.freeze([`canvas resized to ${candidate.width}x${candidate.height}`]);
-    this.#state = Object.freeze({ ...this.#state, document: candidate, history: HistoryManager.afterDocumentOperation() });
+    this.commit('canvas', candidate, HistoryManager.afterDocumentOperation());
     return output;
   }
 
   public undo(): readonly string[] {
     this.requireDocument();
     const next = this.#state.history.undo();
-    this.#state = Object.freeze({ ...this.#state, document: next.document, history: next.history });
+    this.commit('undo', next.document, next.history);
     return next.output;
   }
 
   public redo(): readonly string[] {
     this.requireDocument();
     const next = this.#state.history.redo();
-    this.#state = Object.freeze({ ...this.#state, document: next.document, history: next.history });
+    this.commit('redo', next.document, next.history);
     return next.output;
   }
 
   public readTree(id?: string): TreeView {
-    const document = this.requireDocument();
+    return this.treeView(this.requireDocument(), id);
+  }
+
+  private treeView(document: SvgDocument, id?: string): TreeView {
     return Object.freeze({
       canvas: id === undefined ? Object.freeze({ width: document.width, height: document.height }) : null,
       nodes: Object.freeze((id === undefined ? document.roots : [document.require(id)]).map(shape => this.describeTree(shape))),
@@ -115,6 +129,41 @@ export class EditorSession {
       shape: shape.describe(), container: shape.isContainer,
       children: Object.freeze(shape.children.map(child => this.describeTree(child))),
     });
+  }
+
+  private commit(kind: DocumentStateEvent['kind'], document: SvgDocument, history: HistoryManager,
+    path = this.#state.path, persist?: () => void): void {
+    if (this.#notifying) throw new InputError('cannot change document during notification');
+
+    // Prepare all fallible projections before a save can replace the file.
+    const current = this.#observers.length ? this.treeView(document) : null;
+    const baseline = kind === 'init' || kind === 'read' || kind === 'save' ? current : this.#state.baseline;
+    const next = Object.freeze({ document, history, path, baseline });
+    const event = current && baseline && Object.freeze({ kind, current, baseline });
+    persist?.();
+    this.#state = next;
+    if (event) this.notify(event);
+  }
+
+  private notify(event: DocumentStateEvent): void {
+    this.#notifying = true;
+    try {
+      for (const observer of this.#observers) {
+        try {
+          const result: unknown = observer.onDocumentState(event);
+          if (result && typeof result === 'object' && 'then' in result && typeof result.then === 'function') {
+            void Promise.resolve(result).catch(() => {});
+            throw new InputError('document state observers must be synchronous');
+          }
+        } catch (error) {
+          // A listener failure cannot undo a completed write or suppress the next listener.
+          try { this.onObserverError?.(error); }
+          catch { /* Diagnostics must not change the command result either. */ }
+        }
+      }
+    } finally {
+      this.#notifying = false;
+    }
   }
 
   private requireDocument(): SvgDocument {

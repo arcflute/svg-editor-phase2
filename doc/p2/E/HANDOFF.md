@@ -1,6 +1,6 @@
 # E 组交接记录
 
-**当前进度**　LWJLYQ · [E01 #3](https://github.com/arcflute/svg-editor-phase2/pull/3) 和 [E02 #4](https://github.com/arcflute/svg-editor-phase2/pull/4) 均已通过本人验收，等待合入。E03 已完成实现和本地验证，[草稿 PR #6](https://github.com/arcflute/svg-editor-phase2/pull/6) 已创建，成员本人验收通过。下一步为 E04 保存基准和状态通知。
+**当前进度**　LWJLYQ · E01、E02、[E03 #6](https://github.com/arcflute/svg-editor-phase2/pull/6) 已通过本人验收。E04 保存基准及状态通知已通过本地验证，[草稿 PR #7](https://github.com/arcflute/svg-editor-phase2/pull/7) 已创建，成员本人验收通过。下一步为 E05 独立星号插件。
 
 ## E01 · set 的属性处理器匹配与冲突拒绝
 
@@ -169,3 +169,74 @@ INPUT
 **AI 建议与复核**　复核后将图形行的标签拼接统一放入 `summary`，避免子树首行和普通行使用两套格式。除字符串断言外，使用独立构建的 final 对照 CLI，覆盖六图形、空画布、空组、中文空格、整树与子树、错误及撤销重做。
 
 **边界与本人验收**　当前使用模拟标签和类型映射，默认 CLI 未装配真实插件。E04 的保存状态通知、E05/E06 的独立标签及宿主接线待后续完成。成员本人已确认 E03 的 12 项测试全部通过，标签演示符合预期，认可按注册顺序拼接的设计。
+
+## E04 · 保存基准及通用状态通知
+
+| 项目 | 记录 |
+|---|---|
+| 成员及范围 | LWJLYQ · E · 为 Phase 2 §5 的标签提供只读内容与保存基准。 |
+| 分支与目标 | `p2/E/04-document-state` → `p2/E/03-tree-decorator`，最终目标 `develop`。 |
+| 基线与依赖 | 统一起点 `1cdd4c231d9ecf05c8f7e09989fc2a2ddbfc0558`，沿用 E03 的树视图、标签接口及累计交接，父提交 `8ed764493034635289f2b978eb70c297c6d85929`。 |
+| 实现、测试与演示 | [`b7d10e75f9c5e9d8190376df566820a7b3519618`](https://github.com/arcflute/svg-editor-phase2/commit/b7d10e75f9c5e9d8190376df566820a7b3519618) |
+| 上一 PR 与最早时间 | [E03 #6](https://github.com/arcflute/svg-editor-phase2/pull/6) 创建于 2026-12-14 23:03:46，本次最早 2026-12-14 23:23:46。以下均为北京时间（UTC+8）。 |
+| 本次 PR 与创建时间 | [E04 #7](https://github.com/arcflute/svg-editor-phase2/pull/7) · 2026-12-15 00:35:20，与 #6 相隔 1 小时 31 分 34 秒。已核实来源、临时目标及 6 个变更文件含本交接。GitHub 创建时未返回检查项。 |
+| 下次最早新建 PR | 2026-12-15 00:55:20，新建前须复查两库。 |
+| 修改文件 | `src/application/EditorSession.ts`、`src/application/DocumentStateObserver.ts`、`src/application/TreeDecorator.ts`、`tests/p2/E/DocumentState.test.ts`、`tests/p2/E/demo-state.ts` 和本交接。 |
+
+### 提交顺序与基准
+
+`EditorSession.commit` 先为已启用的观察者准备冻结的完整树和事件。保存时再执行原子写入。只有写入成功，才替换文档、历史、默认路径和基准，最后由 `notify` 调用各观察者。每个成功的状态操作发布一次，通知里没有可变领域对象。观察者按内容比较 `current` 和 `baseline`，撤销回保存点时两个快照的引用可以不同。
+
+| 操作 | 通知和基准 |
+|---|---|
+| `init`、`read`、`save` | 各自成功后以新建、读入或保存的完整内容建立基准。 |
+| `edit`、`undo`、`redo`、`canvas` 调整尺寸 | 更新当前内容，保留基准。画布尺寸、嵌套属性、顺序和删除均可由快照观察。 |
+| 只读查询或失败 | 不发布事件。编码、路径解析、快照准备、写入等失败保留原状态及历史。 |
+| 无观察者 | 不额外生成通知用快照，保留既有 CLI 输出与历史语义。 |
+
+### 接口与接线
+
+`DocumentStateObserver.onDocumentState(event)` 为同步调用。事件字段为 `kind`、`current`、`baseline`。标签可选实现此方法，旧标签无需改动。请 A 在 `src/bootstrap/main.ts` 构造会话前完成注册，从已提交的标签中筛选观察者，传入和渲染端相同的实例。每个会话独立装配，按注册顺序传入。示例中的 `report` 由装配侧提供。
+
+```ts
+const observers = decorators.filter(
+  (d): d is TreeDecorator & DocumentStateObserver => typeof d.onDocumentState === 'function',
+);
+const session = new EditorSession(factory, store, codec, observers, report);
+```
+
+通知抛错、异步返回或重入提交时，错误交给可选的第五参数报告。异步与重入分别报 `document state observers must be synchronous` 和 `cannot change document during notification`。提交已完成，单个观察者异常不回滚保存，也不阻止后续观察者。未接报告函数时不会在 CLI 增加输出。启用观察者需要为每次提交遍历完整树，观察者自行产生的外部副作用无法撤销。
+
+先按 #3、#4、#6 的依赖关系合入。组长在父项合入后将对应子 PR 改指 `develop`，复查差异再清理父分支。请勿将 E04 合回 E03。
+
+### 本地验证与复现
+
+macOS arm64，Node.js 22.24.0，npm 10.9.9，使用已有锁定依赖。
+
+| 检查 | 结果 |
+|---|---|
+| `npm test -- tests/p2/E/DocumentState.test.ts --reporter=verbose` | 父分支未发事件，首批 12 项均失败。实现后 12 项通过，补充读入异常、异步观察者和禁用场景后 15/15 通过。 |
+| `npm run typecheck`、`npm test`、`npm run build` | 均退出 0，25 个文件共 435/435 通过。 |
+| `node --import tsx tests/p2/E/demo-state.ts` | 共 7 条通知。模拟写入失败时新增 0 条，默认路径仍为 ok.svg。撤销恢复红色，重做变蓝，重新读入恢复红色。 |
+| `git diff --check`、`git diff --cached --check` | 实现、测试和演示均通过。 |
+
+独立编译 `final^{commit}`（`9a797701ca09756ccd634caa7d82cc9ce0ca34cd`），分别在空临时目录下用两个版本的构建入口执行以下输入，不创建 missing 目录以触发真实写入失败。退出码均为 0，标准输出 503 字节、错误输出 43 字节、ok.svg 195 字节，三者分别逐字节一致。
+
+```text
+init
+create rect r 1 2 3 4 red
+save ok.svg
+set r fill blue
+save missing/fail.svg
+tree
+undo
+tree
+redo
+tree
+read ok.svg
+tree
+```
+
+**AI 建议与复核**　把快照生成安排在文件替换之前，防止快照异常发生在写盘之后。故障注入验证快照失败未生成新文件、未发成功通知，旧基准和 redo 仍可用。另验证保存回调能读到已落盘的内容、更新后的路径和已清空的历史。
+
+**本人验收（LWJLYQ）**　成员本人已确认 E04 的 15 项测试全部通过，状态通知演示符合预期，认可保存基准和观察者模式的设计。专项测试与演示用内存存储和模拟观察者，真实 CLI 文件回放未装配观察者。A 的宿主接线待联调。
