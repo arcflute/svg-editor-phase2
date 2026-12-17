@@ -1,0 +1,133 @@
+# Git 源文件清单、行数与圈复杂度变化
+
+- 基准提交 9a797701ca09756ccd634caa7d82cc9ce0ca34cd
+- 候选提交 f3b3b0a6e95a179d9f47b8f64a9c01aace6268b2
+- 工具版本为 Git Metrics 1.1、TypeScript 5.9.3、Node.js v22.15.0、git version 2.56.1.windows.1
+- 分类规则 SHA-256 为 cbf37bc0c6e1815ff9599dda75983aca4bbac2326d69de20fa751ca367f9064a
+
+## 统计口径
+
+按 Git 中的 TypeScript 和 JavaScript 源文件统计物理行，包含注释和空行。CRLF、LF 和 CR 各算一次换行，末行无换行也计入，空文件为零行。
+增量为候选值减基准值。CLI 合计只包含内核、装配处和插件。扩展和未分类源码另列。文件按完整路径对应，改名按删除和新增处理。
+
+## 分类汇总
+
+| 范围 | 基准文件 | 候选文件 | 文件增量 | 基准行 | 候选行 | 行数增量 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 内核 | 57 | 57 | 0 | 1922 | 1922 | 0 |
+| 装配处 | 1 | 1 | 0 | 18 | 18 | 0 |
+| 插件 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **CLI 合计** | 58 | 58 | 0 | 1940 | 1940 | 0 |
+| VS Code 扩展 | 0 | 3 | +3 | 0 | 98 | +98 |
+| 未分类 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+## 圈复杂度增量
+
+按语法树统计，圈复杂度（CC）等于有函数体的函数数加决定点数。嵌套函数单独计数，模块顶层只计决定点。增量为候选 CC 减基准 CC。
+
+每个 if、循环、catch、非默认 case、三元表达式、短路运算、逻辑赋值和可选链中的每个 ?. 各计一个决定点。签名、类型和注释不计。
+
+| 范围 | 基准函数 | 基准决定点 | 基准 CC | 候选函数 | 候选决定点 | 候选 CC | CC 增量 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 内核 | 328 | 250 | 578 | 328 | 250 | 578 | 0 |
+| 装配处 | 0 | 2 | 2 | 0 | 2 | 2 | 0 |
+| 插件 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **CLI 合计** | 328 | 252 | 580 | 328 | 252 | 580 | 0 |
+| VS Code 扩展 | 0 | 0 | 0 | 6 | 21 | 27 | +27 |
+| 未分类 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+## 内核
+
+| 文件 | 职责 | 基准行 | 候选行 | 行数增量 | 基准 CC | 候选 CC | CC 增量 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| src/application/AddToCommand.ts | 将已有图形移入指定分组 | 17 | 17 | 0 | 3 | 3 | 0 |
+| src/application/ArgumentParser.ts | 校验命令参数并按图形参数定义解析属性值 | 42 | 42 | 0 | 19 | 19 | 0 |
+| src/application/BackCommand.ts | 将图形移到同级图形的最底层 | 17 | 17 | 0 | 3 | 3 | 0 |
+| src/application/CanvasCommand.ts | 查询或设置当前画布的宽度和高度 | 15 | 15 | 0 | 4 | 4 | 0 |
+| src/application/Command.ts | 定义命令在编辑会话中执行并返回文本行的接口 | 5 | 5 | 0 | 0 | 0 | 0 |
+| src/application/CommandDescription.ts | 定义命令帮助所用的语法、说明和实现状态 | 5 | 5 | 0 | 0 | 0 | 0 |
+| src/application/CommandDispatcher.ts | 按名称查找命令，检查文档状态并解析执行 | 77 | 77 | 0 | 28 | 28 | 0 |
+| src/application/CommandToken.ts | 记录命令词的文本值及其是否带引号 | 5 | 5 | 0 | 0 | 0 | 0 |
+| src/application/CreateCommand.ts | 按类型创建图形并插入文档根节点或指定分组 | 40 | 40 | 0 | 10 | 10 | 0 |
+| src/application/DeleteCommand.ts | 按标识删除图形及其整棵子树 | 20 | 20 | 0 | 3 | 3 | 0 |
+| src/application/DocumentStore.ts | 定义路径解析、文档读取和原子写入接口 | 6 | 6 | 0 | 0 | 0 | 0 |
+| src/application/DocumentView.ts | 定义文档树和单个图形详情的只读视图 | 16 | 16 | 0 | 0 | 0 | 0 |
+| src/application/EditCommand.ts | 将编辑交给会话执行，约定对文档副本的修改方式 | 22 | 22 | 0 | 3 | 3 | 0 |
+| src/application/EditorSession.ts | 管理当前文档、文件路径和历史记录，协调编辑与读写 | 126 | 126 | 0 | 34 | 34 | 0 |
+| src/application/FrontCommand.ts | 将图形移到同级图形的最顶层 | 17 | 17 | 0 | 3 | 3 | 0 |
+| src/application/GroupCommand.ts | 创建分组并将指定的已有图形编入组内 | 22 | 22 | 0 | 4 | 4 | 0 |
+| src/application/HelpCommand.ts | 根据命令和图形参数说明生成帮助文本 | 29 | 29 | 0 | 6 | 6 | 0 |
+| src/application/HistoryEntry.ts | 保存单次编辑前后的文档快照、命令和输出 | 22 | 22 | 0 | 5 | 5 | 0 |
+| src/application/HistoryManager.ts | 管理撤销栈和重做栈，限制跨文档操作回退 | 55 | 55 | 0 | 10 | 10 | 0 |
+| src/application/HistoryStatus.ts | 定义可撤销和可重做次数及历史操作受限状态 | 6 | 6 | 0 | 0 | 0 | 0 |
+| src/application/InitCommand.ts | 按默认或指定画布尺寸初始化空文档 | 20 | 20 | 0 | 5 | 5 | 0 |
+| src/application/InputError.ts | 标识命令输入或执行条件不符合要求的错误 | 6 | 6 | 0 | 1 | 1 | 0 |
+| src/application/MoveCommand.ts | 按水平和垂直偏移量平移指定图形 | 24 | 24 | 0 | 3 | 3 | 0 |
+| src/application/ReadCommand.ts | 解析文件路径并请求会话载入 SVG 文档 | 14 | 14 | 0 | 3 | 3 | 0 |
+| src/application/RedoCommand.ts | 请求会话恢复最近一次被撤销的编辑 | 15 | 15 | 0 | 2 | 2 | 0 |
+| src/application/SaveCommand.ts | 将当前文档保存到指定路径或沿用已有路径 | 14 | 14 | 0 | 4 | 4 | 0 |
+| src/application/ScaleCommand.ts | 按给定倍率缩放指定图形的几何数据 | 21 | 21 | 0 | 3 | 3 | 0 |
+| src/application/SetCommand.ts | 解析目标、属性名和值并更新图形属性 | 28 | 28 | 0 | 4 | 4 | 0 |
+| src/application/ShowCommand.ts | 查询并展示指定图形的属性和父节点 | 19 | 19 | 0 | 3 | 3 | 0 |
+| src/application/SvgCodec.ts | 定义 SVG 文本与文档之间的编解码接口及读取警告 | 6 | 6 | 0 | 0 | 0 | 0 |
+| src/application/TextPresenter.ts | 将文档树和图形详情格式化为终端文本 | 61 | 61 | 0 | 25 | 25 | 0 |
+| src/application/TreeCommand.ts | 展示整个文档或以指定图形为根的子树 | 19 | 19 | 0 | 4 | 4 | 0 |
+| src/application/UndoCommand.ts | 请求会话撤销最近一次可回退的编辑 | 15 | 15 | 0 | 2 | 2 | 0 |
+| src/application/UngroupCommand.ts | 解散指定分组并将其子节点移回上一层 | 17 | 17 | 0 | 3 | 3 | 0 |
+| src/cli/CliShell.ts | 逐行读取命令，调用分发器并输出结果或错误 | 48 | 48 | 0 | 6 | 6 | 0 |
+| src/cli/Tokenizer.ts | 切分命令行，处理双引号、转义字符和整行注释 | 41 | 41 | 0 | 20 | 20 | 0 |
+| src/domain/Circle.ts | 表示由圆心和半径确定的圆并支持复制 | 17 | 17 | 0 | 7 | 7 | 0 |
+| src/domain/DomainError.ts | 封装领域规则校验失败的错误码和说明 | 6 | 6 | 0 | 1 | 1 | 0 |
+| src/domain/Ellipse.ts | 表示由中心和两个轴向半径确定的椭圆并支持复制 | 20 | 20 | 0 | 8 | 8 | 0 |
+| src/domain/GeometricShape.ts | 为几何图形提供共用的属性更新、平移和缩放逻辑 | 29 | 29 | 0 | 8 | 8 | 0 |
+| src/domain/Geometry.ts | 校验坐标和尺寸，为平移、缩放及属性更新生成新的几何值 | 63 | 63 | 0 | 20 | 20 | 0 |
+| src/domain/Group.ts | 容纳子图形，并将平移、缩放和复制操作应用到子树 | 15 | 15 | 0 | 7 | 7 | 0 |
+| src/domain/Line.ts | 表示由两个端点确定的线段并支持复制 | 20 | 20 | 0 | 8 | 8 | 0 |
+| src/domain/Rect.ts | 表示矩形的位置和宽高并支持复制 | 20 | 20 | 0 | 8 | 8 | 0 |
+| src/domain/Shape.ts | 统一图形标识、样式、属性访问、变换和元素转换 | 112 | 112 | 0 | 45 | 45 | 0 |
+| src/domain/ShapeDescription.ts | 定义图形标识、类型、几何数据、属性和样式的只读描述 | 14 | 14 | 0 | 0 | 0 | 0 |
+| src/domain/ShapeElement.ts | 定义与 XML 库无关的元素名称、属性、文本和子树结构 | 7 | 7 | 0 | 0 | 0 | 0 |
+| src/domain/ShapeFactory.ts | 按类型构造图形并提供对应的创建参数说明 | 86 | 86 | 0 | 20 | 20 | 0 |
+| src/domain/ShapeStyle.ts | 定义填充色、描边色和描边宽度等样式字段 | 5 | 5 | 0 | 0 | 0 | 0 |
+| src/domain/ShapeTypeDescription.ts | 描述图形类型及其参数顺序、属性映射、值类型和可选性 | 11 | 11 | 0 | 0 | 0 | 0 |
+| src/domain/SvgDocument.ts | 管理画布尺寸和图形树，提供查找、增删、分组与排序操作 | 76 | 76 | 0 | 25 | 25 | 0 |
+| src/domain/Text.ts | 管理文本图形的位置与文字内容并支持复制 | 34 | 34 | 0 | 12 | 12 | 0 |
+| src/domain/TreeNode.ts | 维护父子关系、节点顺序和标识索引，校验树结构变更 | 234 | 234 | 0 | 90 | 90 | 0 |
+| src/domain/Validation.ts | 统一校验数值、缩放倍率、文本和节点插入位置 | 47 | 47 | 0 | 19 | 19 | 0 |
+| src/infrastructure/FileDocumentStore.ts | 读取 UTF-8 文件并通过同目录临时文件原子替换目标 | 28 | 28 | 0 | 7 | 7 | 0 |
+| src/infrastructure/XmlElement.ts | 定义 XML 解析过程中暂存元素属性和子节点的数据结构 | 7 | 7 | 0 | 0 | 0 | 0 |
+| src/infrastructure/XmlSvgCodec.ts | 解析 SVG 为文档并收集警告，将文档编码为 XML | 139 | 139 | 0 | 70 | 70 | 0 |
+
+## 装配处
+
+| 文件 | 职责 | 基准行 | 候选行 | 行数增量 | 基准 CC | 候选 CC | CC 增量 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| src/bootstrap/main.ts | 组装图形工厂、存储、编解码器和编辑会话，启动命令行 | 18 | 18 | 0 | 2 | 2 | 0 |
+
+## 插件
+
+无。
+
+## VS Code 扩展
+
+| 文件 | 职责 | 基准行 | 候选行 | 行数增量 | 基准 CC | 候选 CC | CC 增量 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| extensions/svg-outline/src/SvgDocumentSymbolProvider.ts | 解析编辑中的 SVG，构建大纲层级并计算源码定位范围 | — | 62 | +62 | — | 21 | +21 |
+| extensions/svg-outline/src/SvgFileDecorationProvider.ts | 识别本地 SVG 文件并提供资源管理器标记 | — | 23 | +23 | — | 5 | +5 |
+| extensions/svg-outline/src/extension.ts | 注册文件标记和大纲提供器，交由 VS Code 管理其生命周期 | — | 13 | +13 | — | 1 | +1 |
+
+## 未分类
+
+无。
+
+## 排除项
+
+依次应用固定排除规则，每个条目只归入首个匹配项。下表仅列出命中的规则。
+
+| 原因 | 基准条目 | 候选条目 |
+| --- | ---: | ---: |
+| 工具配置 | 1 | 1 |
+| 指标脚本及报告 | 0 | 9 |
+| 测试和样例数据 | 22 | 30 |
+| 非 TypeScript 或 JavaScript 文件 | 29 | 44 |
+| 合计 | 52 | 84 |

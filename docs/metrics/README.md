@@ -1,4 +1,33 @@
-# 从 Git 历史核对源码行数
+# 从 Git 历史核对行数和圈复杂度
+
+## 复算圈复杂度
+
+在仓库根目录使用 Node.js 22.15+，先用 `npm ci` 安装锁文件中的开发依赖。加上 `--complexity` 会加载 TypeScript 编译器，生成包含逐文件职责、行数和圈复杂度（CC）的清单。省略该选项时仅计算行数，无需安装依赖。
+
+以下两个例子使用同一 `final` 基线。候选分别是 [D08 的插件实现](complexity.md) 和 [B06 的独立扩展](complexity-extension.md)。前者展示内核与插件变化，后者验证扩展不会改变 CLI 总数。两个试算版本均未代表最终集成结果。
+
+```sh
+node --experimental-strip-types tools/metrics/lines.ts --complexity --base final --head e317921768ca439d7589292f96eeafdd4a77c26b --out docs/metrics/complexity.md
+node --experimental-strip-types tools/metrics/lines.ts --complexity --base final --head f3b3b0a6e95a179d9f47b8f64a9c01aace6268b2 --out docs/metrics/complexity-extension.md
+```
+
+### 核对计数方法
+
+脚本只解析 Git 中的文本，不执行候选代码。按文件汇总有实现的函数个数与决定点个数，二者之和作为该文件的 CC。新增、删除文件在缺失一侧按零参与差值计算。各组先独立求和，再用候选总值减去基准总值。
+
+- 普通函数、箭头函数、方法、构造器、访问器各计 1。嵌套函数独立计数。无实现的声明、重载签名、注释、字符串以及类型表达式不计。
+- 每个 `if`（含 `else if`）、循环、`catch`、非默认 `case`、三元表达式各计 1。每处短路运算（`&&`、`||`、`??`）、对应的逻辑赋值及可选链 `?.` 各计 1。顶层只算决定点，不额外增加文件基数。默认参数本身、`else`、`default`、`finally` 不加分。
+- 例如 `const read = x => x?.value ?? 0` 包含一个箭头函数和两个决定点，CC 为 3。语法解析出错时会报告 Git 提交、路径和位置，并保留原报告。该步骤不做跨文件类型检查。
+
+### 联调完成后
+
+组长确认本地已有目标提交，核对分组、未分类项和缺失职责。用实际集成提交替代候选，或在 `p2` 标签可用后运行下列命令。用输出中的同一对提交号按[架构图更新步骤](../../doc/p2/B/architecture-update.md)复核模块与装配，再将结果链接至总文档。
+
+```sh
+node --experimental-strip-types tools/metrics/lines.ts --complexity --base final --head p2 --map tools/metrics/groups.json --out docs/metrics/integrated.md
+```
+
+## 仅复算行数
 
 [试算清单](lines.md) 比较 `final` 和 B05 交接提交。两个版本的 CLI 源码相同，新增的 VS Code 扩展单独列出。该清单用于验证计数方法，联调完成后需用实际集成提交重新生成。
 

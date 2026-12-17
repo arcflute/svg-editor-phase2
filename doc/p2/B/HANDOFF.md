@@ -1,6 +1,6 @@
 # B · VS Code 扩展与指标工具交接
 
-**当前进度**　B01 至 B05 已提交，依次为 [#21](https://github.com/arcflute/svg-editor-phase2/pull/21)、[#22](https://github.com/arcflute/svg-editor-phase2/pull/22)、[#23](https://github.com/arcflute/svg-editor-phase2/pull/23)、[#24](https://github.com/arcflute/svg-editor-phase2/pull/24) 和 [#31](https://github.com/arcflute/svg-editor-phase2/pull/31)。[B06 #32](https://github.com/arcflute/svg-editor-phase2/pull/32) 已提交，包含 Git 源文件清单、职责和分类行数试算。下一步 B07 计算圈复杂度增量并说明如何更新架构图。
+**当前进度**　B01 至 B07 共 7 条 PR 均已提交，完整索引见文末。最后一条 [B07 #33](https://github.com/arcflute/svg-editor-phase2/pull/33) 已提交圈复杂度增量、两组复算示例与架构图更新说明。待组长按依赖顺序评审合并，联调后用同一集成提交更新图和指标。
 
 ## B01 · SVG 文件标记及过滤
 
@@ -231,3 +231,52 @@ B04 依赖 [#23](https://github.com/arcflute/svg-editor-phase2/pull/23)。按 #2
 - 原 CLI 首次离线运行时缺少 `tsx`，12 项子进程测试未能启动。用 `npm ci --ignore-scripts` 补齐锁定依赖后，`npm run typecheck`、`npm test`（393 项）和 `npm run build` 均通过，编译后入口的建组和树形输出已验证。
 - AI 建议用两个真实 Git 提交区分历史和工作区，并用另一份实现交叉核算。已核对 `final` 各组行数和扩展范围，另用含插件的提交 `e3179217` 复算，插件 6 文件、180 行。成员需复核职责表和待集成模块分类。
 - 依次合入 #21、#22、#23、#24、#31 后，将本 PR 改指 `develop` 并复核差异。组长联调后检查新增路径，必要时更新 `groups.json` 与 `roles.json`，按实际候选提交重跑并在 `doc/README.md` 链接结果。无需修改 CLI 函数。圈复杂度和最终架构图更新方法留给 B07。
+
+## B07 · 圈复杂度增量与最终交接
+
+| 项目 | 记录 |
+| --- | --- |
+| 成员与分支 | cyy251（B），`p2/B/07-complexity`，依赖 `p2/B/06-git-metrics` 的统计脚本，最终合入 `develop` |
+| 父分支基线 | `f3b3b0a6e95a179d9f47b8f64a9c01aace6268b2`，包含 B06 的 PR 记录 |
+| 实现提交 | `0f032202e44226c1a9474bf94aedb661d31e89ba`，共 10 个文件 |
+| 上一条 PR | [B06 #32](https://github.com/arcflute/svg-editor-phase2/pull/32)，北京时间 2026-12-17 00:48:09 创建 |
+| 最早新建时间 | 2026-12-17 01:08:09（北京时间） |
+| 本次 PR | [#33](https://github.com/arcflute/svg-editor-phase2/pull/33) · 2026-12-17 01:29:39（北京时间），GitHub 创建时间为 `2026-12-16T17:29:39Z` |
+| 首次核对 | `p2/B/07-complexity` → `p2/B/06-git-metrics`，分支头为 `463686e7ab479037e68b9eb9ae6e08764c4c9b36`。创建时 2 个提交、11 个变更文件，包含本交接文档。PR 为 Open，无合并冲突 |
+
+### PR 索引与合并顺序
+
+| 步骤 | PR | 验收内容 |
+| --- | --- | --- |
+| B01 | [#21](https://github.com/arcflute/svg-editor-phase2/pull/21) | Explorer 文件标记与过滤 |
+| B02 | [#22](https://github.com/arcflute/svg-editor-phase2/pull/22) | 大纲层级、顺序与 ID |
+| B03 | [#23](https://github.com/arcflute/svg-editor-phase2/pull/23) | 精确定位与 Unicode |
+| B04 | [#24](https://github.com/arcflute/svg-editor-phase2/pull/24) | 编辑刷新及恢复 |
+| B05 | [#31](https://github.com/arcflute/svg-editor-phase2/pull/31) | 安装、界面证据与基线图 |
+| B06 | [#32](https://github.com/arcflute/svg-editor-phase2/pull/32) | Git 文件职责与分类行数 |
+| B07 | [#33](https://github.com/arcflute/svg-editor-phase2/pull/33) | 圈复杂度与图表更新方法 |
+
+依上表顺序合入。父 PR 合入后先让下一条 PR 改指 `develop`，复核差异后再删除父分支。本步不改动 CLI、插件或扩展运行代码。
+
+### 复算与证据
+
+- 在 `tools/metrics/` 新增 `complexity.ts` 与 `complexity.test.ts`，更新 `lines.ts`、`snapshot.ts`、`report.ts`、`lines.test.ts`。在 `docs/metrics/` 更新 [README](../../../docs/metrics/README.md)，提交两个脚本生成的清单。新增[架构图更新步骤](architecture-update.md)。
+- 在根目录执行 `npm ci` 后运行 `node --experimental-strip-types tools/metrics/lines.ts --complexity --base final --head f3b3b0a6e95a179d9f47b8f64a9c01aace6268b2`。可用 `--repo`、`--map`、`--out` 选择本地仓库、映射和报告。缺省不计算圈复杂度。语法错误报告提交、路径及位置，非零退出并保留旧报告。
+- [D08 插件试算](../../../docs/metrics/complexity.md) 的 CLI 从 580 到 660，内核增加 46，插件增加 34，装配处不变。[B06 扩展试算](../../../docs/metrics/complexity-extension.md) 的 CLI 增量为 0，独立扩展为 27。两例均基于 `final`，待联调后复算正式增量。
+- AI 建议按 TypeScript 语法树计数，避免注释误算和嵌套重复。通过真实 Git 两提交测试、独立脚本复核和解压后重新生成验证。单独比较 Git 对象确认原行数报告内容一致，Windows 工作区换行可能不同。计数口径详见运行说明。职责及新增目录分类仍需成员复核。
+
+### 安装、启动与最终测试矩阵
+
+Windows 隔离目录，Node.js 22.15.0、TypeScript 5.9.3、Vitest 5.0.5。按锁文件离线安装依赖，未新增依赖。
+
+| 范围 | 验证方式 | 结果 |
+| --- | --- | --- |
+| CLI | 根目录 `npm run typecheck`、`npm test`、`npm run build`，再运行 `node dist/bootstrap/main.js` | 393 项通过，建组和树形输出正常 |
+| 指标 | `node node_modules/typescript/bin/tsc -p tools/metrics` 和 `node node_modules/vitest/vitest.mjs run --root tools/metrics` | 19 项通过，两份生成清单均可按字节复现 |
+| 扩展 | 在 `extensions/svg-outline` 运行 `npm ci` 和 `npm run check` | 31 项通过，类型检查和编译通过 |
+| 开发宿主 | 用 VS Code 打开扩展目录，按 F5，用文本编辑器打开样例 | 已有[文件标记](images/explorer.png)与[第 3 行定位](images/navigation.png)截图，编辑和恢复见 B04 |
+| 安装与设计 | 按[安装说明](../../../extensions/svg-outline/README.md)打包并安装 VSIX，参见 [A.3](extension.md) | B05 已核验安装记录。安装版图形界面与 F5 断点命中未单独核验 |
+
+### 交接结论
+
+B 的七步实现及分项检查已完成。组长 A 联调后需用真实候选提交核对未分类项和职责、复算指标，按[更新步骤](architecture-update.md)对照[基线图](phase1-architecture.png)生成新图，在 `doc/README.md` 链接指标、两版图和 A.3。无需修改 CLI 函数。最终集成、正式标签和评审合并状态由组长确认。
