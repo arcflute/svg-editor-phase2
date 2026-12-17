@@ -71,18 +71,19 @@ export class XmlSvgCodec implements SvgCodec {
         if (key === 'id' || key === 'data-kind') continue;
         rawAttributes[key] = value;
       }
-      const children = node.children.map(construct);
       let shape: Shape;
       if (selection.provider.readElement !== undefined) {
         const context: ShapeReadContext = Object.freeze({
           id,
           attributes: Object.freeze({ ...rawAttributes }),
           text: node.text,
-          children: Object.freeze(children),
+          children: Object.freeze(node.children.map(construct)),
         });
         shape = selection.provider.readElement(context);
       } else {
-        shape = this.readGeneric(selection.provider, node, id, rawAttributes, children);
+        // Phase 1 parses the parent's scalar values and text before constructing children.
+        const attributes = this.readGenericAttributes(selection.provider, node, id, rawAttributes);
+        shape = this.factory.create(selection.provider.type, id, attributes, node.children.map(construct));
       }
       if (selection.downgrade !== undefined) {
         // Preserve Phase 1 validation order. Never discard an unrecognized marker on save.
@@ -111,8 +112,8 @@ export class XmlSvgCodec implements SvgCodec {
     return { provider, downgrade: dataKind };
   }
 
-  private readGeneric(provider: ShapeProvider, node: XmlElement, id: string,
-    rawAttributes: Readonly<Record<string, string>>, children: readonly Shape[]): Shape {
+  private readGenericAttributes(provider: ShapeProvider, node: XmlElement, id: string,
+    rawAttributes: Readonly<Record<string, string>>): Readonly<Record<string, string | number>> {
     const description = this.factory.describe(provider.type);
     const textParameter = description.parameters.find(parameter => parameter.kind === 'text');
     const numbers = new Set(description.parameters.filter(parameter => parameter.kind === 'number').map(parameter => parameter.attribute));
@@ -124,7 +125,7 @@ export class XmlSvgCodec implements SvgCodec {
     }
     if (textParameter !== undefined) attributes[textParameter.attribute] = node.text;
     else if (node.text.trim() !== '') throw new InputError(`unexpected text in <${node.name}>`);
-    return this.factory.create(provider.type, id, attributes, children);
+    return attributes;
   }
 
   public encode(document: SvgDocument): string {
