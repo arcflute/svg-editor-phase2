@@ -24,8 +24,8 @@
 
 ### 2. 无插件降级
 
-- D03 的通用规则：普通元素上的未声明 `data-kind` 若存在对应普通元素提供者，先按普通提供者构造；只有结果为容器时，追加 `warning: imported <dataKind> <id> as ordinary <elementName>`；非容器或空白标记报 `unsupported data-kind`。因此未加载时 `warning: imported box <id> as ordinary g` 与原行为逐字一致。
-- 这是对 Phase 1 `data-kind=unknown` 在容器上直接拒绝的有意扩展：不扩展就无法在不写死 `box` 的前提下让 box 在缺插件时降级。共享 XML 测试已从“容器未知标记拒绝”改为“非容器标记拒绝”，容器未知标记由 D03/D06 测试覆盖。A 需在根文档中同步说明。
+- 集成修订 D03-R1 保留 Phase 1 的兼容范围。专用读取器优先，已匹配的读取器遇错直接拒绝整个文档。
+- 缺少专用读取器时，默认兼容策略只允许 `g` 带 `data-kind="box"` 降级，保留子树并输出 `warning: imported box <id> as ordinary g`。普通未知标记继续拒绝。其他格式需显式注入策略。
 - 降级读入的 box 是普通 `Group`；再次保存时 `data-kind` 丢失，这是语义降级的预期结果，不视为静默丢失受支持模型数据。
 
 ### 3. 已加载插件的读回与损坏拒绝

@@ -16,6 +16,7 @@
 
 ```sh
 npm --prefix plugins/box ci
+npm --prefix plugins/box run build
 npm --prefix plugins/box run typecheck
 npm --prefix plugins/box test
 ```

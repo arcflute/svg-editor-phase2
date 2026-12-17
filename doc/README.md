@@ -1,3 +1,61 @@
+# SVG 编辑器 · Phase 2
+
+## 从空目录构建
+
+使用 Node.js 22.15 至 22.x 与 npm 10 以上版本。在仓库根目录运行以下命令，先生成各包的 JavaScript 和声明，再编译组合根。各个插件均有自己的锁文件。
+
+```sh
+(
+  set -e
+  npm ci
+  for p in stats dir box box-type modified-star
+  do
+    npm --prefix "plugins/$p" ci
+    npm --prefix "plugins/$p" run build
+    npm --prefix "plugins/$p" test
+  done
+  npm run typecheck
+  npm run build
+  npm test
+  node --test tools/replay/compare.test.mjs
+  python3 tools/replay/verify-integration.py .
+)
+```
+
+| 入口 | 效果 |
+|---|---|
+| `node dist/bootstrap/main.js` | 兼容模式，只启用 19 条原命令与六种默认图形 |
+| `node dist/bootstrap/main.js --code` | 使用 [代码装配表](../src/bootstrap/codePlugins.ts) 中的实例和清单 |
+| `node dist/bootstrap/main.js --config plugins.config.json` | 按[根配置](../plugins.config.json)顺序定位、加载和激活插件 |
+
+配置根为带 `plugins` 数组的对象。每项用 `module` 指定包名或相对于配置目录的路径。显式 `enabled: false` 跳过加载。`options` 按原值传入，不将 false、0、空字符串或 null 当成缺省。配置语法或结构错误会取消全部可选项并输出一条诊断。仅加载可信插件，激活回滚只撤销注册记录。
+
+## 扩展点清单
+
+以下文件名相对于 `src/`。两种装配共享 `host/PluginHost.ts` 的 `activate`。注册对象通过行为校验后暂存，按类别核对清单并一次提交。失败时撤销当前插件，保留已有注册，继续下一项。
+
+| 接口与职责 | 内核调用位置 | 实现及缺省行为 | 违约处理 |
+|---|---|---|---|
+| ShapeProvider 负责类型、创建和读回 | domain/ShapeFactory.ts 的 create、xmlProvider，infrastructure/XmlSvgCodec.ts 的 selectProvider | 默认六种图形及可选 BoxProvider。禁用后旧版 box 读为普通组并警告 | 重名或 XML 映射冲突拒绝当前插件。读入失败保持原文档 |
+| CommandProvider 解析命令，CommandExecutable 负责执行 | application/CommandDispatcher.ts 的 executeProvider、parseWithScopedContext、runWithScopedContext | BuiltinCommandProvider 保留原命令，StatsCommandProvider 和 DirCommandProvider 增加查询 | 未注册时报 unknown command。异步解析或非字符串行结果按命令错误处理 |
+| AttributeHandler 匹配属性并编辑候选文档 | application/AttributeHandlers.ts 的 set、match、apply | BoxFillHandler 写矩形，BoxLabelHandler 写文本。零匹配使用原白名单 | 多匹配写入前拒绝。局部写入失败回滚，apply 结束关闭端口 |
+| TreeDecorator 为树行提供后缀 | application/TreeDecorators.ts 的 suffixes 和 label，EditorSession.ts 的 notify 提供状态 | BoxTypeLabel 与 ModifiedStar 依次追加标签。无插件时树行不变 | 标签必须为同步单行字符串。观察者失败不撤销提交，后续观察者仍收到通知 |
+
+## 迭代与设计决策
+
+Phase 1 的分派器和工厂负责固定能力。Phase 2 把实现选择移到组合根，内置和可选实现都按名称注册。命令在解析时取得最终会话。图形的逻辑类型与显示类型分离，复合图形可以显示为组，属性和树标签仍按逻辑类型匹配。可选包只在组合根和配置中被选择。
+
+- [改造前模块图](p2/B/phase1-architecture.puml) 和 [改造后模块图](p2/A/phase2.puml)
+- [清单校验与原子注册](p2/A/ADR-01-manifest-validation.md)、[属性编辑事务](p2/E/ADR-01-attribute-transaction.md)、[XML 降级](p2/D/ADR-01-box-readback.md)、[保存基准与祖先标记](p2/E/ADR-02-modified-star.md)
+- [命令与目录适配器](p2/C/command-extension-and-adapter.md)。DirCommand 调用 DirectoryPort，NodeDirectoryAdapter 将 Node 目录项映射为端口数据。测试可注入目录替身。
+- [VS Code 扩展说明、截图和复用分析](p2/B/extension.md) 与 [启动步骤](../extensions/svg-outline/README.md)
+- [双入口回放素材](../tools/replay/sessions) 及 [指标复算](../docs/metrics/README.md)。在实际代码提交上运行 `node --experimental-strip-types tools/metrics/lines.ts --base final --head HEAD --complexity --out docs/metrics/phase2.md`。三份回放工具源码在未分类栏单列，VS Code 扩展单列。
+- 交接记录依次见 [A](p2/A/HANDOFF.md)、[B](p2/B/HANDOFF.md)、[C](p2/C/HANDOFF.md)、[D](p2/D/HANDOFF.md)、[E](p2/E/HANDOFF.md)。[dsh 插件](https://github.com/pdker1/dsh-multimodel-supervisor)独立交付。
+
+## Phase 1 原始记录
+
+下文保留第一阶段的环境和当时的能力范围。
+
 # SVG 编辑器（CLI）个人 Lab：正式提交文档
 
 ## 1. 项目信息和运行方式
