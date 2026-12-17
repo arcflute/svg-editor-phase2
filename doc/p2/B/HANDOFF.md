@@ -1,6 +1,6 @@
 # B · VS Code 扩展与指标工具交接
 
-**当前进度**　B01 至 B04 已提交，依次为 [#21](https://github.com/arcflute/svg-editor-phase2/pull/21)、[#22](https://github.com/arcflute/svg-editor-phase2/pull/22)、[#23](https://github.com/arcflute/svg-editor-phase2/pull/23) 和 [#24](https://github.com/arcflute/svg-editor-phase2/pull/24)。[B05 #31](https://github.com/arcflute/svg-editor-phase2/pull/31) 已提交，含本地安装验证、A.3 演示与重构前架构图。下一步 B06 统计 Git 历史文件清单和分类行数。
+**当前进度**　B01 至 B05 已提交，依次为 [#21](https://github.com/arcflute/svg-editor-phase2/pull/21)、[#22](https://github.com/arcflute/svg-editor-phase2/pull/22)、[#23](https://github.com/arcflute/svg-editor-phase2/pull/23)、[#24](https://github.com/arcflute/svg-editor-phase2/pull/24) 和 [#31](https://github.com/arcflute/svg-editor-phase2/pull/31)。[B06 #32](https://github.com/arcflute/svg-editor-phase2/pull/32) 已提交，包含 Git 源文件清单、职责和分类行数试算。下一步 B07 计算圈复杂度增量并说明如何更新架构图。
 
 ## B01 · SVG 文件标记及过滤
 
@@ -205,3 +205,29 @@ B04 依赖 [#23](https://github.com/arcflute/svg-editor-phase2/pull/23)。按 #2
 - 独立解压验证中，Node.js 24.21.0 和 npm 11.19.0 离线复装后 `npm.cmd run check` 通过。Node.js 22.15.0 直接调用项目 TypeScript 和 Vitest（线程池）复验，类型检查、31 项测试、带源码映射的编译均通过。
 - 用 `@vscode/vsce@4.1.1` 生成 VSIX，在独立用户数据和扩展目录通过 VS Code 1.151.0 的 `--install-extension` 安装，`--list-extensions --show-versions` 显示 `cyy251.svg-outline@1.0.0`。以模拟宿主加载已安装的编译入口，验证两个提供器的注册、文件过滤、定位、恢复和释放。VSIX 供本地验收，未发布，也不提交二进制包。
 - AI 建议将界面效果和包内依赖分开核对。普通窗口打开同一 SVG 时未找到符号。成员在开发宿主点击 `rect#start` 后，状态栏显示第 3 行第 6 列，恰为标签名起点。截图来自开发宿主。未单独验证 VSIX 安装后的图形界面或 F5 断点命中。
+
+## B06 · Git 历史文件清单与分类行数
+
+| 项目 | 记录 |
+| --- | --- |
+| 成员与分支 | cyy251（B），`p2/B/06-git-metrics`，依赖 `p2/B/05-svg-docs` 的累计交接，最终合入 `develop` |
+| 父分支基线 | `12b7e1379dce5256687973b5fb14afb0c6d407f8`，含 B05 的 PR 记录 |
+| 实现提交 | `85456d538f688ff93275bb20f4f532f96684b20a`，共 9 个文件 |
+| 上一条 PR | [B05 #31](https://github.com/arcflute/svg-editor-phase2/pull/31)，北京时间 2026-12-16 20:08:09 创建 |
+| 最早新建时间 | 2026-12-16 20:28:09（北京时间） |
+| 本次 PR | [#32](https://github.com/arcflute/svg-editor-phase2/pull/32) · 2026-12-17 00:48:09（北京时间），GitHub 创建时间为 `2026-12-16T16:48:09Z` |
+| 首次核对 | `p2/B/06-git-metrics` → `p2/B/05-svg-docs`，分支头为 `44d02f129cacfbb90c0f1d45cb2c2a554f6d5145`。创建时 2 个提交、10 个变更文件，包含本交接文档。PR 为 Open，无合并冲突 |
+| 下次最早新建 PR | 2026-12-17 01:08:09（北京时间） |
+
+### 范围和复现
+
+- `tools/metrics/` 包含 `lines.ts`、`snapshot.ts`、`report.ts`、`groups.json`、`roles.json`、`lines.test.ts` 和 `tsconfig.json`。从 Git 提交读取源码，输出逐文件职责、三类 CLI 行数和净增量。扩展、未分类和排除项单列。CLI 源码、扩展和锁文件未改动。
+- [运行说明](../../../docs/metrics/README.md) 和 [试算清单](../../../docs/metrics/lines.md) 对应 `final` 和 B05。仓库根目录运行 `node --experimental-strip-types tools/metrics/lines.ts --base final --head 12b7e1379dce5256687973b5fb14afb0c6d407f8` 可核对清单。用 `--repo` 选择仓库，`--map` 指定分类文件，`--out` 保存报告。
+- Git 中两版的 `src` 树相同，CLI 均为 58 文件、1,940 行。B05 扩展新增 3 文件、98 行。两版均无未分类源码。该结果只验证统计口径，集成后还需重新生成。
+
+### 验证与交接
+
+- Windows 独立副本使用 Node.js 22.15.0、Git 2.56.1.windows.1、TypeScript 5.9.3、Vitest 5.0.5。`node node_modules/typescript/bin/tsc -p tools/metrics` 和 `node node_modules/vitest/vitest.mjs run --root tools/metrics` 通过，7 项测试覆盖真实两次提交、未提交修改、删除、中文路径、换行、映射、排除与失败保护。重新解压试算，报告按字节一致。
+- 原 CLI 首次离线运行时缺少 `tsx`，12 项子进程测试未能启动。用 `npm ci --ignore-scripts` 补齐锁定依赖后，`npm run typecheck`、`npm test`（393 项）和 `npm run build` 均通过，编译后入口的建组和树形输出已验证。
+- AI 建议用两个真实 Git 提交区分历史和工作区，并用另一份实现交叉核算。已核对 `final` 各组行数和扩展范围，另用含插件的提交 `e3179217` 复算，插件 6 文件、180 行。成员需复核职责表和待集成模块分类。
+- 依次合入 #21、#22、#23、#24、#31 后，将本 PR 改指 `develop` 并复核差异。组长联调后检查新增路径，必要时更新 `groups.json` 与 `roles.json`，按实际候选提交重跑并在 `doc/README.md` 链接结果。无需修改 CLI 函数。圈复杂度和最终架构图更新方法留给 B07。
