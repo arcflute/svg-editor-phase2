@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="100">
+  <g id="流程">
+    <rect
+      id="start"
+      x="8" y="8" width="98" height="40" fill="teal"/>
+    <text x="18" y="34" fill="white">开始🚀</text><circle id="终点" cx="136" cy="28" r="18"/>
+    <rect id="left" x="8" y="62" width="42" height="24"/><rect id="right" x="64" y="62" width="42" height="24"/>
+  </g>
+</svg>

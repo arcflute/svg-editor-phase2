@@ -1,6 +1,6 @@
 # B · VS Code 扩展与指标工具交接
 
-**当前进度**　[B01 #21](https://github.com/arcflute/svg-editor-phase2/pull/21) 和 [B02 #22](https://github.com/arcflute/svg-editor-phase2/pull/22) 均已提交。B02 本地 15 项测试通过，下一步为 B03 大纲源码定位。
+**当前进度**　[B01 #21](https://github.com/arcflute/svg-editor-phase2/pull/21)、[B02 #22](https://github.com/arcflute/svg-editor-phase2/pull/22) 和 [B03 #23](https://github.com/arcflute/svg-editor-phase2/pull/23) 均已提交。B03 本地 21 项测试通过，下一步为 B04 编辑刷新与残缺 XML 恢复。
 
 ## B01 · SVG 文件标记及过滤
 
@@ -96,3 +96,40 @@ code --new-window --extensionDevelopmentPath="$($PWD.Path)" .\tests\fixtures
 - AI 建议按源码顺序向父节点的 `children` 追加元素。用两个同名兄弟验证没有按名称去重，用自闭合元素验证后续节点仍属于原父级。单元测试替代 VS Code 宿主接口，XML 解析使用真实的 `saxes`。通过模拟宿主加载编译入口，核对仓库 `demo.svg`、`flowchart.svg`、`other.svg` 的层级和顺序，分别得到 6、9、8 个元素。
 
 本步提供行级范围，无新增 CLI 接口或跨成员联调依赖。下一步 B03 验证精确源码定位与选择范围，编辑刷新及残缺 XML 恢复留待 B04 验收。
+
+## B03 · 从大纲定位到 SVG 源码
+
+| 项目 | 记录 |
+| --- | --- |
+| 成员与分支 | cyy251（B），`p2/B/03-svg-navigation`，暂以 `p2/B/02-svg-outline` 为目标，最终合入 `develop` |
+| 父分支基线 | `441d190e2837c23c6c891d0bfa295bae074d111b`，含 B02 交接记录 |
+| 实现提交 | `c143613caa2c9f5fae22f8d1c70561711272f94b`，共 4 个扩展文件 |
+| 上一条 PR | [B02 #22](https://github.com/arcflute/svg-editor-phase2/pull/22)，北京时间 2026-12-16 01:54:52 创建 |
+| 最早新建时间 | 2026-12-16 02:14:52（北京时间） |
+| 本次 PR | [#23](https://github.com/arcflute/svg-editor-phase2/pull/23) · 2026-12-16 11:27:33（北京时间），GitHub 创建时间为 `2026-12-16T03:27:33Z` |
+| 首次核对 | `p2/B/03-svg-navigation` → `p2/B/02-svg-outline`，分支头为 `28b82f7b035b8f3021208d20a8c7724d46991e66`。创建时共 2 个提交、5 个变更文件，含本交接文档。PR 处于 Open，分支无冲突，GitHub 未运行自动检查 |
+| 下次最早新建 PR | 按 #23 创建时间加 20 分钟，为 2026-12-16 11:47:33（北京时间）。新建前复核本人在两个项目仓库的最新记录 |
+
+**合并顺序**　B03 依赖 #22 的大纲节点。先合并 #21，再将 #22 改指 `develop` 并合并。合并 #22 后请将 B03 改指 `develop`，确认只保留本步差异后再合并。修改目标前保留相应的父分支。
+
+### 改动与接口
+
+- [SvgDocumentSymbolProvider.ts](../../../extensions/svg-outline/src/SvgDocumentSymbolProvider.ts) 的 `provideDocumentSymbols(document)` 从当前文档读取文本。用 `saxes` 提供的 UTF-16 偏移和 `document.positionAt()` 生成行列位置。每个节点的 `range` 覆盖整个元素，`selectionRange` 只覆盖开始标签名，含命名空间前缀，由原生大纲执行跳转。
+- [单元测试](../../../extensions/svg-outline/tests/SvgDocumentSymbolProvider.test.ts) 新增 6 项定位测试。[navigation.svg](../../../extensions/svg-outline/tests/fixtures/navigation.svg) 和[扩展 README](../../../extensions/svg-outline/README.md) 提供复现样例和验收步骤。扩展入口、依赖、CLI 和其他成员接口均无改动。
+
+### 验证与复现
+
+在仓库根目录使用 PowerShell 执行以下命令。
+
+```powershell
+Set-Location .\extensions\svg-outline
+npm.cmd ci
+npm.cmd run check
+code --new-window --extensionDevelopmentPath="$($PWD.Path)" .\tests\fixtures
+```
+
+- 本机 `npm.cmd run check` 类型检查、21 项测试和编译通过，包括文件标记 9 项、大纲与定位 12 项。独立复装时默认子进程在沙箱内遇到 `spawn EPERM`，改用 `--pool=threads`，Node 22.15.0 和 24.21.0 下 21 项均通过，类型检查及编译通过。
+- AI 建议改用源码偏移。先用原实现运行新增测试，原 15 项通过，6 项新增用例失败，复现了同一行两个矩形共用整行范围的问题。改动后复验多行属性、LF 与 CRLF、中文及表情、命名空间、同名元素与范围包含关系。测试替代 VS Code 宿主接口，XML 解析使用实际的 `saxes`。
+- 在扩展开发宿主中以文本方式打开 `navigation.svg`。若跳转后显示图像预览，切回文本编辑器再检查大纲。成员已确认可跳转。复核位置为 `rect#start` 第 3 行、`circle#终点` 第 6 行、`rect#left` 与 `rect#right` 第 7 行的两个不同位置。上述四处行列也已用模拟宿主加载编译入口逐项验证。
+
+无需额外接线。下一步 B04 验证编辑后的大纲刷新、残缺 XML 和恢复。
