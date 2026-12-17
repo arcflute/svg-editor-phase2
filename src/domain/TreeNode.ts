@@ -14,6 +14,10 @@ export abstract class TreeNode {
   protected get parentNode(): TreeNode | null { return this.#parent; }
   protected get childNodes(): readonly TreeNode[] { return Object.freeze([...this.#children]); }
   protected get indexedNodeCount(): number { return this.requireIndex().size; }
+  /** Override to veto detaching a child from this node, for example a required composite part. */
+  protected assertCanDetachChild(_childId: string): void {}
+  /** Override to veto ungrouping this node. */
+  protected assertCanUngroup(): void {}
 
   protected initializeRoot(children: readonly TreeNode[] = []): void {
     if (this.nodeId !== undefined || !this.acceptsChildren || this.#document !== null) {
@@ -79,6 +83,7 @@ export abstract class TreeNode {
         }
       }
     }
+    for (const node of selection) node.#parent!.assertCanDetachChild(node.nodeId!);
     let parent = selection[0]!.#parent!;
     while (!selection.every(node => {
       for (let ancestor = node.#parent; ancestor !== null; ancestor = ancestor.#parent) {
@@ -120,9 +125,11 @@ export abstract class TreeNode {
   protected ungroupNode(group: TreeNode): void {
     const index = this.requireIndex();
     this.assertContainer(group);
+    group.assertCanUngroup();
     const parent = group.#parent;
     if (parent === this) throw new DomainError('TOP_LEVEL_GROUP', `cannot ungroup top-level container: ${group.nodeId}`);
     if (parent === null) throw new DomainError('INVALID_ROOT', 'cannot ungroup the document root');
+    parent.assertCanDetachChild(group.nodeId!);
     const promoted = [...group.#children];
     const siblings = parent.#children.flatMap(child => child === group ? promoted : [child]);
     const nextIndex = new Map(index);
@@ -162,6 +169,7 @@ export abstract class TreeNode {
     this.assertOwned(node);
     const parent = node.#parent;
     if (parent === null) throw new DomainError('INVALID_ROOT', 'cannot remove the document root');
+    parent.assertCanDetachChild(node.nodeId!);
     const descendants = this.collect(node);
     const nextIndex = new Map(currentIndex);
     for (const descendant of descendants) nextIndex.delete(descendant.nodeId!);
@@ -186,6 +194,7 @@ export abstract class TreeNode {
     const destinationChildren = parent === previousParent ? previousChildren : [...parent.#children];
     const at = Validation.position(position ?? destinationChildren.length, destinationChildren.length);
     destinationChildren.splice(at, 0, node);
+    if (parent !== previousParent) previousParent.assertCanDetachChild(node.nodeId!);
     previousParent.#children = previousChildren;
     parent.#children = destinationChildren;
     node.#parent = parent;
