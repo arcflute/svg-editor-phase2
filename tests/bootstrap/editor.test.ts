@@ -47,3 +47,24 @@ it('rolls back a second XML mapping and allows a later shape with the same logic
   run('init');
   expect(run('create layer l')).toEqual(['layer#l created (g#l)']);
 });
+
+it('binds a custom set to the real transaction and restores it in one undo', async () => {
+  const { dispatcher } = await createEditor({ code: [{
+    manifest: { name: 'alias', contributes: { attributes: ['color'] } },
+    plugin: { activate(ctx) {
+      ctx.register('attributes', 'color', {
+        handles: (node, attr) => node.kind === 'rect' && attr === 'color',
+        apply: (edit, node, _attr, value) => edit.setAllowed(String(node.id), 'fill', value),
+      });
+    } },
+  }] });
+  const run = (line: string) => dispatcher.execute(new Tokenizer().tokenize(line)).join('\n');
+  run('init');
+  run('create rect r 1 2 3 4 red');
+  run('set r color blue');
+  expect(run('tree')).toContain('fill=blue');
+  run('undo');
+  expect(run('tree')).toContain('fill=red');
+  run('redo');
+  expect(run('tree')).toContain('fill=blue');
+});

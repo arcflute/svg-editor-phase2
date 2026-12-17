@@ -1,3 +1,5 @@
+import { AttributeHandlers } from '../application/AttributeHandlers.js';
+import type { AttributeHandler } from '../application/AttributeHandler.js';
 import { CommandDispatcher } from '../application/CommandDispatcher.js';
 import { boundCommands, type CommandBindings } from '../application/defaultCommands.js';
 import type { CommandProvider } from '../application/CommandProvider.js';
@@ -20,7 +22,7 @@ import type { PluginConfig } from './readPluginConfig.js';
 export type Extensions = {
   commands: CommandProvider;
   shapes: ShapeProvider;
-  attributes: never;
+  attributes: AttributeHandler;
   decorators: never;
 };
 
@@ -42,7 +44,10 @@ const validators: Validators<Extensions> = {
         text(param.attribute) && ['number', 'text', 'paint'].includes(param.kind) &&
         (param.optional === undefined || typeof param.optional === 'boolean'));
   },
-  attributes: (_): _ is never => false,
+  attributes(value): value is AttributeHandler {
+    const p = value as Partial<AttributeHandler>;
+    return typeof p.handles === 'function' && typeof p.apply === 'function';
+  },
   decorators: (_): _ is never => false,
 };
 
@@ -71,7 +76,8 @@ export async function createEditor(input: { code: readonly CodePlugin<Extensions
 
   const factory = new ShapeFactory(values('shapes'));
   const session = new EditorSession(factory, new FileDocumentStore(), new XmlSvgCodec(factory));
-  bindings = { factory, session };
+  const attributes = new AttributeHandlers(values('attributes'), ShapeKinds.kindOf);
+  bindings = { factory, session, attributes };
   const dispatcher = new CommandDispatcher(session, factory, {
     commands: values('commands'),
     readRoot: () => Object.freeze({ id: null, kind: 'svg', displayKind: 'svg', container: false,

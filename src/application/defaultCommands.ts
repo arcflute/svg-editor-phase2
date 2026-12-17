@@ -1,3 +1,4 @@
+import type { AttributeHandlers } from './AttributeHandlers.js';
 import { AddToCommand } from './AddToCommand.js';
 import { BackCommand } from './BackCommand.js';
 import { BuiltinCommandProvider } from './BuiltinCommandProvider.js';
@@ -24,6 +25,7 @@ import type { EditorSession } from './EditorSession.js';
 import type { ShapeFactory } from '../domain/ShapeFactory.js';
 
 export interface CommandBindings {
+  readonly attributes?: AttributeHandlers;
   readonly session: EditorSession;
   readonly factory: ShapeFactory;
 }
@@ -43,7 +45,7 @@ function builtinSpecs(bind: () => CommandBindings): readonly BuiltinCommandSpec[
     { name: 'delete', syntax: DeleteCommand.syntax, description: 'delete a subtree', requiresDocument: true, parse: args => DeleteCommand.parse(args) },
     { name: 'move', syntax: MoveCommand.syntax, description: 'translate a shape', requiresDocument: true, parse: args => MoveCommand.parse(args) },
     { name: 'scale', syntax: ScaleCommand.syntax, description: 'scale geometry', requiresDocument: true, parse: args => ScaleCommand.parse(args) },
-    { name: 'set', syntax: SetCommand.syntax, description: 'set an attribute', requiresDocument: true, parse: args => SetCommand.parse(args) },
+    { name: 'set', syntax: SetCommand.syntax, description: 'set an attribute', requiresDocument: true, parse: args => SetCommand.parse(args, bind().attributes) },
     { name: 'group', syntax: GroupCommand.syntax, description: 'group existing shapes', requiresDocument: true, parse: args => GroupCommand.parse(args) },
     { name: 'ungroup', syntax: UngroupCommand.syntax, description: 'ungroup a nested container', requiresDocument: true, parse: args => UngroupCommand.parse(args) },
     { name: 'addto', syntax: AddToCommand.syntax, description: 'reparent a shape', requiresDocument: true, parse: args => AddToCommand.parse(args) },
