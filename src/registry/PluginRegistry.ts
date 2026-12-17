@@ -21,6 +21,11 @@ function emptyTables<T extends Record<Category, object>>(): Tables<T> {
 export class PluginRegistry<T extends Record<Category, object>> {
   #committed = emptyTables<T>();
 
+  /** Validate a prospective snapshot before making any category visible. */
+  public constructor(private readonly beforePublish?: (values: {
+    readonly [K in Category]: readonly T[K][];
+  }) => void) {}
+
   public get<K extends Category>(category: K, name: string): T[K] | undefined {
     return this.#committed[category].get(name);
   }
@@ -86,11 +91,16 @@ export class PluginRegistry<T extends Record<Category, object>> {
       return next;
     };
 
-    this.#committed = {
+    const next = {
       shapes: merge('shapes'),
       commands: merge('commands'),
       attributes: merge('attributes'),
       decorators: merge('decorators'),
     };
+    this.beforePublish?.({
+      shapes: [...next.shapes.values()], commands: [...next.commands.values()],
+      attributes: [...next.attributes.values()], decorators: [...next.decorators.values()],
+    });
+    this.#committed = next;
   }
 }

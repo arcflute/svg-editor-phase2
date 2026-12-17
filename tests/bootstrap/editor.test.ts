@@ -30,3 +30,20 @@ it('preserves all default commands after configuration failure', async () => {
   expect(dispatcher.descriptions()).toHaveLength(19);
   expect(diagnostics).toEqual(['error: invalid plugin config']);
 });
+
+it('rolls back a second XML mapping and allows a later shape with the same logical name', async () => {
+  const { Group } = await import('../../src/domain/Group.js');
+  const mapped = (tag: string): CodePlugin<Extensions> => ({
+    manifest: { name: tag, contributes: { shapes: ['layer'] } },
+    plugin: { activate(ctx) {
+      ctx.register('shapes', 'layer', { type: 'layer', displayKind: tag, parameters: [],
+        create: id => new Group(id) });
+    } },
+  });
+  const { dispatcher, diagnostics } = await createEditor({ code: [mapped('g'), mapped('layer')] });
+  expect(diagnostics).toHaveLength(1);
+  expect(diagnostics[0]).toContain('duplicate XML provider: g');
+  const run = (line: string) => dispatcher.execute(new Tokenizer().tokenize(line));
+  run('init');
+  expect(run('create layer l')).toEqual(['layer#l created (g#l)']);
+});

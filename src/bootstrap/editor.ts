@@ -4,6 +4,9 @@ import type { CommandProvider } from '../application/CommandProvider.js';
 import type { CommandNodeInfo } from '../application/CommandContext.js';
 import type { TreeNodeView } from '../application/DocumentView.js';
 import { EditorSession } from '../application/EditorSession.js';
+import { ShapeKinds } from '../domain/ShapeKinds.js';
+import { registerDefaultShapes } from '../domain/defaultShapes.js';
+import type { ShapeProvider } from '../domain/ShapeProvider.js';
 import { ShapeFactory } from '../domain/ShapeFactory.js';
 import { FileDocumentStore } from '../infrastructure/FileDocumentStore.js';
 import { XmlSvgCodec } from '../infrastructure/XmlSvgCodec.js';
@@ -16,7 +19,7 @@ import type { PluginConfig } from './readPluginConfig.js';
 
 export type Extensions = {
   commands: CommandProvider;
-  shapes: never;
+  shapes: ShapeProvider;
   attributes: never;
   decorators: never;
 };
@@ -31,18 +34,26 @@ const validators: Validators<Extensions> = {
     return p.name === key && text(p.syntax) && text(p.description) && typeof p.parse === 'function' &&
       (p.requiresDocument === undefined || typeof p.requiresDocument === 'boolean');
   },
-  shapes: (_): _ is never => false,
+  shapes(value, key): value is ShapeProvider {
+    const p = value as Partial<ShapeProvider>;
+    return p.type === key && typeof p.create === 'function' &&
+      (p.readElement === undefined || typeof p.readElement === 'function') &&
+      Array.isArray(p.parameters) && Array.from(p.parameters).every(param => param && text(param.name) &&
+        text(param.attribute) && ['number', 'text', 'paint'].includes(param.kind) &&
+        (param.optional === undefined || typeof param.optional === 'boolean'));
+  },
   attributes: (_): _ is never => false,
   decorators: (_): _ is never => false,
 };
 
 function project(node: TreeNodeView): CommandNodeInfo {
-  return Object.freeze({ id: node.shape.id, kind: node.shape.type, displayKind: node.shape.type,
+  return Object.freeze({ id: node.shape.id, kind: ShapeKinds.kindOf(node.shape), displayKind: node.shape.type,
     container: node.container, children: Object.freeze(node.children.map(project)) });
 }
 
 export async function createEditor(input: { code: readonly CodePlugin<Extensions>[] } | { config: PluginConfig }) {
-  const registry = new PluginRegistry<Extensions>();
+  // Reject ambiguous XML mappings while the plugin can still be rolled back in full.
+  const registry = new PluginRegistry<Extensions>(next => { new ShapeFactory(next.shapes); });
   const values = <K extends Category>(category: K): Extensions[K][] => registry.names(category).map(key => {
     const value = registry.get(category, key);
     if (!value) throw new Error('committed registration missing');
@@ -51,13 +62,14 @@ export async function createEditor(input: { code: readonly CodePlugin<Extensions
   let bindings: CommandBindings;
   const defaults = registry.begin();
   for (const command of boundCommands(() => bindings)) defaults.context.register('commands', command.name, command);
+  registerDefaultShapes((name, provider) => defaults.context.register('shapes', name, provider));
   defaults.commit();
   const host = new PluginHost(registry, validators);
   const diagnostics = 'code' in input
     ? assembleCodePlugins(host, input.code)
     : await assembleConfiguredPlugins(host, input.config);
 
-  const factory = new ShapeFactory();
+  const factory = new ShapeFactory(values('shapes'));
   const session = new EditorSession(factory, new FileDocumentStore(), new XmlSvgCodec(factory));
   bindings = { factory, session };
   const dispatcher = new CommandDispatcher(session, factory, {

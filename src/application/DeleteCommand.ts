@@ -1,3 +1,4 @@
+import { ShapeKinds } from '../domain/ShapeKinds.js';
 import { ArgumentParser } from './ArgumentParser.js';
 import { EditCommand } from './EditCommand.js';
 import type { CommandToken } from './CommandToken.js';
@@ -15,6 +16,6 @@ export class DeleteCommand extends EditCommand {
 
   public override apply(candidate: SvgDocument): readonly string[] {
     const shape = candidate.remove(this.id);
-    return [`${shape.type}#${shape.id} deleted`];
+    return [`${ShapeKinds.kindOf(shape.describe())}#${shape.id} deleted`];
   }
 }
