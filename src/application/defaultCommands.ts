@@ -1,3 +1,4 @@
+import type { TreeDecorators } from './TreeDecorators.js';
 import type { AttributeHandlers } from './AttributeHandlers.js';
 import { AddToCommand } from './AddToCommand.js';
 import { BackCommand } from './BackCommand.js';
@@ -26,6 +27,7 @@ import type { ShapeFactory } from '../domain/ShapeFactory.js';
 
 export interface CommandBindings {
   readonly attributes?: AttributeHandlers;
+  readonly decorators?: TreeDecorators;
   readonly session: EditorSession;
   readonly factory: ShapeFactory;
 }
@@ -51,7 +53,7 @@ function builtinSpecs(bind: () => CommandBindings): readonly BuiltinCommandSpec[
     { name: 'addto', syntax: AddToCommand.syntax, description: 'reparent a shape', requiresDocument: true, parse: args => AddToCommand.parse(args) },
     { name: 'front', syntax: FrontCommand.syntax, description: 'move to front among siblings', requiresDocument: true, parse: args => FrontCommand.parse(args) },
     { name: 'back', syntax: BackCommand.syntax, description: 'move to back among siblings', requiresDocument: true, parse: args => BackCommand.parse(args) },
-    { name: 'tree', syntax: TreeCommand.syntax, description: 'show document or subtree', requiresDocument: true, parse: args => TreeCommand.parse(args) },
+    { name: 'tree', syntax: TreeCommand.syntax, description: 'show document or subtree', requiresDocument: true, parse: args => TreeCommand.parse(args, bind().decorators) },
     { name: 'show', syntax: ShowCommand.syntax, description: 'show attributes and parent', requiresDocument: true, parse: args => ShowCommand.parse(args) },
     { name: 'help', syntax: HelpCommand.syntax, description: 'show commands', requiresDocument: false, parse: (args, context) => HelpCommand.parse(args, context.commands(), context.shapes()) },
     { name: 'undo', syntax: UndoCommand.syntax, description: 'undo an edit', requiresDocument: true, parse: args => UndoCommand.parse(args) },

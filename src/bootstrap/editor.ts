@@ -1,3 +1,6 @@
+import { TreeDecorators } from '../application/TreeDecorators.js';
+import type { TreeDecorator } from '../application/TreeDecorator.js';
+import type { DocumentStateObserver } from '../application/DocumentStateObserver.js';
 import { AttributeHandlers } from '../application/AttributeHandlers.js';
 import type { AttributeHandler } from '../application/AttributeHandler.js';
 import { CommandDispatcher } from '../application/CommandDispatcher.js';
@@ -23,7 +26,7 @@ export type Extensions = {
   commands: CommandProvider;
   shapes: ShapeProvider;
   attributes: AttributeHandler;
-  decorators: never;
+  decorators: TreeDecorator;
 };
 
 function text(value: unknown): value is string {
@@ -48,7 +51,11 @@ const validators: Validators<Extensions> = {
     const p = value as Partial<AttributeHandler>;
     return typeof p.handles === 'function' && typeof p.apply === 'function';
   },
-  decorators: (_): _ is never => false,
+  decorators(value): value is TreeDecorator {
+    const p = value as Partial<TreeDecorator>;
+    return typeof p.decorate === 'function' &&
+      (p.onDocumentState === undefined || typeof p.onDocumentState === 'function');
+  },
 };
 
 function project(node: TreeNodeView): CommandNodeInfo {
@@ -56,7 +63,8 @@ function project(node: TreeNodeView): CommandNodeInfo {
     container: node.container, children: Object.freeze(node.children.map(project)) });
 }
 
-export async function createEditor(input: { code: readonly CodePlugin<Extensions>[] } | { config: PluginConfig }) {
+export async function createEditor(input: { code: readonly CodePlugin<Extensions>[] } | { config: PluginConfig },
+  report: (message: string) => void = () => {}) {
   // Reject ambiguous XML mappings while the plugin can still be rolled back in full.
   const registry = new PluginRegistry<Extensions>(next => { new ShapeFactory(next.shapes); });
   const values = <K extends Category>(category: K): Extensions[K][] => registry.names(category).map(key => {
@@ -75,9 +83,14 @@ export async function createEditor(input: { code: readonly CodePlugin<Extensions
     : await assembleConfiguredPlugins(host, input.config);
 
   const factory = new ShapeFactory(values('shapes'));
-  const session = new EditorSession(factory, new FileDocumentStore(), new XmlSvgCodec(factory));
+  const labels = values('decorators');
+  const observers = labels.filter((label): label is TreeDecorator & DocumentStateObserver =>
+    typeof label.onDocumentState === 'function');
+  const decorators = new TreeDecorators(labels, ShapeKinds.kindOf);
+  const session = new EditorSession(factory, new FileDocumentStore(), new XmlSvgCodec(factory), observers,
+    () => report('error: document state observer failed'));
   const attributes = new AttributeHandlers(values('attributes'), ShapeKinds.kindOf);
-  bindings = { factory, session, attributes };
+  bindings = { factory, session, attributes, decorators };
   const dispatcher = new CommandDispatcher(session, factory, {
     commands: values('commands'),
     readRoot: () => Object.freeze({ id: null, kind: 'svg', displayKind: 'svg', container: false,

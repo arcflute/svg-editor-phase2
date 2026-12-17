@@ -68,3 +68,21 @@ it('binds a custom set to the real transaction and restores it in one undo', asy
   run('redo');
   expect(run('tree')).toContain('fill=blue');
 });
+
+it('uses the same decorator instance for events and tree output, isolating failed observers', async () => {
+  const messages: string[] = [];
+  const { dispatcher } = await createEditor({ code: [{
+    manifest: { name: 'labels', contributes: { decorators: ['first', 'second'] } },
+    plugin: { activate(ctx) {
+      let count = 0;
+      ctx.register('decorators', 'first', { decorate: () => 'A', onDocumentState() { throw new Error(); } });
+      ctx.register('decorators', 'second', { decorate: () => String(count), onDocumentState() { count++; } });
+    } },
+  }] }, message => messages.push(message));
+  const run = (line: string) => dispatcher.execute(new Tokenizer().tokenize(line));
+  run('init');
+  expect(run('tree')).toEqual(['svg (800x600) A 1']);
+  run('create g layer');
+  expect(run('tree layer')).toEqual(['g#layer A 2']);
+  expect(messages).toEqual(Array(2).fill('error: document state observer failed'));
+});
