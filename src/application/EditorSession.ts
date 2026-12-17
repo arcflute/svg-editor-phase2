@@ -1,3 +1,4 @@
+import { isPromise } from 'node:util/types';
 import { ShapeFactory } from '../domain/ShapeFactory.js';
 import { SvgDocument } from '../domain/SvgDocument.js';
 import { InputError } from './InputError.js';
@@ -151,8 +152,13 @@ export class EditorSession {
       for (const observer of this.#observers) {
         try {
           const result: unknown = observer.onDocumentState(event);
-          if (result && typeof result === 'object' && 'then' in result && typeof result.then === 'function') {
-            void Promise.resolve(result).catch(() => {});
+          const native = isPromise(result);
+          if (native) {
+            // Observe both outcomes without reading an overridden then or reusing the payload.
+            void Promise.prototype.then.call(result, () => undefined, () => undefined);
+          }
+          if (native || (result !== null && (typeof result === 'object' || typeof result === 'function') &&
+            'then' in result && typeof result.then === 'function')) {
             throw new InputError('document state observers must be synchronous');
           }
         } catch (error) {
