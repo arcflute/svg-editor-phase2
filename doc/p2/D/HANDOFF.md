@@ -1,6 +1,6 @@
 # D 组交接记录
 
-**当前进度**　chinacodeking（jhcoding）· D02 已完成实现与测试，本地复验通过，[PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12) 已创建（暂以 D01 分支为依赖目标）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11) 仍开放。下一步 D03。
+**当前进度**　chinacodeking（jhcoding）· D03 已完成实现与测试，本地复验通过，[PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14) 已创建（暂以 D02 分支为依赖目标）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11) 与 D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12) 仍开放。下一步 D04。
 
 ## D01 · 通用 ShapeProvider 注册、构造与参数描述
 
@@ -159,3 +159,65 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' 'create text t1 20 45 "你�
 
 - 需 A 绑定 `ShapeProvider` 运行时守卫，按注册表提交后的顺序收集提供者并构造工厂；若继续使用 `new ShapeFactory()`，其内部会调用 `defaultShapeProviders()`，但最终装配应优先使用 A 注册表收集的提供者以包含插件（例如后续 box）。
 - D03 将扩展提供者的通用 XML 识别、读回与缺插件降级，并保持六种默认图形的旧 XML 往返与无专用插件降级行为。
+
+## D03 · 通用 XML 识别、读回与降级
+
+| 项目 | 记录 |
+|---|---|
+| 成员与角色 | chinacodeking（jhcoding），角色 D |
+| 分支与目标 | `p2/D/03-xml-readback` → `p2/D/02-default-shapes`（依赖链暂指向 D02 分支；D01/D02 合入后改指 `develop` 并复查差异） |
+| 父基线 | `5969dd9e39518686443d393e3b9881b147aeae68`（D02 分支 head） |
+| 实现及测试提交 | [`fbc0e143e9a74cfc443e52f8a2c27678bb24e32a`](https://github.com/arcflute/svg-editor-phase2/commit/fbc0e143e9a74cfc443e52f8a2c27678bb24e32a) |
+| 依赖及顺序 | 依赖 D01/D02（[PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、[PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)）；合并顺序为先 #11、再 #12、再本 PR。 |
+| 上一 PR 与最早时间 | 上一 PR 为 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)，创建于 2026-12-15 16:34:32（北京时间）；最早可于 2026-12-15 16:54:32（北京时间）新建本 PR。以下均为北京时间（UTC+8）。 |
+| 本次 PR 与创建时间 | [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14) · 2026-12-15 16:54:53（UTC+8，GitHub `created_at` 为 `2026-12-15T08:54:53Z`），目标分支暂为 `p2/D/02-default-shapes`。 |
+| 创建后回读 | OPEN、非草稿；`p2/D/02-default-shapes` ← `p2/D/03-xml-readback`；创建时 head 为 `2632cf7d3e78f5ef0a9d6aaf6a911571517f0512`；8 个变更文件含 `doc/p2/D/HANDOFF.md`；检查任务 0 项、提交状态 0 项（未取得 CI 通过结果）。父 PR 合入后须改指 `develop` 并复查差异。 |
+| 下次最早新建 PR | 2026-12-15 17:14:53（UTC+8）；新建前须再次分页查询两仓库本人全部状态 PR。 |
+| 修改文件 | `src/domain/ShapeReadContext.ts`（新增）、`ShapeProvider.ts`、`ShapeFactory.ts`、`src/infrastructure/XmlSvgCodec.ts`、`tests/infrastructure/XmlSvgCodec.test.ts`、`tests/p2/D/BadgeProvider.ts`（新增）、`tests/p2/D/XmlProviderReadback.test.ts`（新增）、本文件。 |
+
+### 行为、接口与接入
+
+- `ShapeProvider` 增加可选元数据：`displayKind`（序列化元素名/显示类型，缺省为 `type`）、`dataKind`（`data-kind` 标记）和 `readElement(context)`（自定义读回钩子）。新增中立的 [ShapeReadContext.ts](../../../src/domain/ShapeReadContext.ts)：`id`、已去掉 `id`/`data-kind` 的原始字符串 `attributes`、原始 `text`、已构造的 `children`。未提供 `readElement` 时由 XML 适配层按原 `parameters` 规则读回并调用 `create`；提供时由提供者自行校验属性与文本，读回失败直接抛出，不回落普通读法。
+- `ShapeFactory` 在构造时校验可选元数据并为每个提供者建立 `(displayKind, dataKind?)` 索引；重复身份报 `DomainError('DUPLICATE_XML_PROVIDER', 'duplicate XML provider: <displayKind> (<dataKind>)')`，空白显示/数据标记报 `INVALID_SHAPE_PROVIDER`。新增公开查询 `xmlProvider(elementName, dataKind?)`，XML 适配层只通过它选择提供者，不在内核枚举类型。
+- `XmlSvgCodec` 移除 `box` 专用分支。读回时先按 `displayKind` + `data-kind` 查专用提供者；找不到专用但存在普通元素提供者时，先按普通提供者构造，再要求其为容器并输出 `warning: imported <dataKind> <id> as ordinary <elementName>`（`box` 情形与原 `warning: imported box <id> as ordinary g` 逐字一致）；非容器或空白标记报 `unsupported data-kind`。自动 ID、显式 ID 双遍检查与警告顺序保持不变。
+- **行为扩展须知**：旧实现对 `<g data-kind="unknown">` 报 `unsupported data-kind`；现在任何普通容器上的未声明 `data-kind` 都按通用规则降级并警告。否则未加载插件时无法降级 `box`，只能在内核重新写死 `box`。共享测试 [XmlSvgCodec.test.ts](../../../tests/infrastructure/XmlSvgCodec.test.ts) 已把该拒绝用例改为“容器外/非容器的 data-kind”检查；此变更需 A/组长知悉并在根文档/ADR 中汇总。
+- 本步未实现提供者写回钩子与 box 序列化/读回；D05/D06 将使用 `displayKind='g'`、`dataKind='box'` 与 `readElement`。A 的运行时校验需接受新增可选字段，并可将 `ShapeProvider.displayKind` 作为显示类型映射的取值来源；D 后续会给出完整映射说明。
+- 未修改共享命令、会话、启动入口、依赖或锁文件。
+
+### 验证与复现
+
+环境同前：Windows 11、Node.js v22.24.0、npm 10.9.9、Vitest 5.0.5。未修改仓库配置或锁文件。
+
+| 检查 | 实际结果 |
+|---|---|
+| `npm run typecheck` | 退出 0 |
+| `npm test -- tests/p2/D/XmlProviderReadback.test.ts --reporter=verbose` | 1 文件 5/5 通过 |
+| `npm test` | 24 文件 406/406 通过（D02 基线 23 文件 401 项） |
+| `npm test -- tests/infrastructure/XmlSvgCodec.test.ts` | 1 文件 38/38 通过 |
+| `npm run build` | 退出 0 |
+| `git diff --check` | 退出 0 |
+| 编译入口兼容冒烟 | 退出 0，stderr 0 字节；stdout SHA-256 仍为 `0f77f2465a0738b0a3f01c134920bfa98828206738eb3cfc21a81cdc2efa2663` |
+
+复现命令：
+
+```sh
+npm run typecheck
+npm test -- tests/p2/D/XmlProviderReadback.test.ts --reporter=verbose
+npm test
+npm run build
+git diff --check
+printf '%s\n' init 'create rect r1 10 20 100 50 red' 'create text t1 20 45 "你好 SVG"' tree help | node dist/bootstrap/main.js
+```
+
+新增 5 项测试覆盖：带 `displayKind`/`dataKind` 的替身提供者经 `readElement` 接收原始属性、文本与已构造子节点；未声明 `data-kind` 的容器降级并警告、空白标记拒绝；提供者读回抛错时不回落；重复序列化身份拒绝；空白显示/数据标记拒绝。替换了共享 XML 测试中旧的未知标记拒绝行，并新增非容器标记拒绝行。
+
+### AI 建议、复查与人工确认
+
+- AI 复查了 ID 警告顺序、根属性/命名空间/文本校验、六类默认 XML 往返和旧 CLI 字节输出；确认 `XmlSvgCodec` 不再出现 `box` 字面量，box 专属逻辑留待插件与提供者。
+- 识别与降级采用声明式的 `displayKind`/`dataKind` 索引，而非按标签逐个分支；`readElement` 保留提供者对结构和失败策略的控制，满足后续 box 的“完整拒绝或提供者自行决定降级”要求（D06 将把选择写入 ADR）。
+- **成员本人（chinacodeking）人工复核待确认**；以上为 AI 在本机实际执行的结果。共享测试行为变更需 A/组长审阅。
+
+### 待联调与下一步
+
+- 需 A 为 `ShapeProvider` 守卫增加可选字段校验，并确认共享测试变更与根文档的语义说明；集成时可在创建插件上下文前完成 `registerDefaultShapes`。
+- D04 将实现通用子树 ID 检查与结构保护（供后续 box 必需子件使用）；D05/D06 实现 box 包构造、整体操作、序列化与读回。
