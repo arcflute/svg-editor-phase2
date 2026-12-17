@@ -11,7 +11,7 @@ export interface Plugin<T extends Extensions> {
 }
 
 export type Validators<T extends Extensions> = {
-  readonly [K in Category]: (value: unknown) => value is T[K];
+  readonly [K in Category]: (value: unknown, key: string) => value is T[K];
 };
 
 function line(text: string): string {
@@ -82,7 +82,7 @@ export class PluginHost<T extends Extensions> {
       try {
         if (!isCategory(category) || !isRegistrationName(key) || implementation === null ||
             typeof implementation !== 'object' || Array.isArray(implementation) ||
-            this.validators[category](implementation) !== true) {
+            this.validators[category](implementation, key) !== true) {
           throw new TypeError('invalid registration');
         }
         validated = true;

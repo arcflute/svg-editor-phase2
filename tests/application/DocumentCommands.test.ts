@@ -65,6 +65,30 @@ describe('document commands and transaction boundaries', () => {
     const before = state(); expect(() => run(line)).toThrow(); expect(state()).toEqual(before); run('redo');
   });
 
+  it('rejects an unclaimed XML marker without replacing the document, redo branch or save target', () => {
+    const { run, state, session, files } = editor();
+    const marked = '<svg><g id="incoming" data-kind="unknown"/></svg>';
+    files.set('/marked.svg', marked);
+    run('read input.svg');
+    run('create rect old 1 2 3 4 red');
+    run('move old 1 0');
+    run('undo');
+    const before = state();
+    expect(before.history).toEqual({ undoCount: 1, redoCount: 1, blocked: false });
+    expect(before.path).toBe('/input.svg');
+
+    expect.soft(() => run('read marked.svg')).toThrow(/^unsupported data-kind: unknown$/);
+    expect.soft(state()).toEqual(before);
+    expect.soft(() => run('redo')).not.toThrow();
+    expect.soft(() => run('undo')).not.toThrow();
+    expect.soft(state()).toEqual(before);
+    expect.soft(() => run('redo')).not.toThrow();
+    run('save');
+    expect(files.get('/marked.svg')).toBe(marked);
+    expect(files.get('/input.svg')).toContain('id="old"');
+    expect(session.readShape('old').shape.attributes.x).toBe(2);
+  });
+
   it('does not commit warnings, IDs, path, document or history for a malformed import', () => {
     const { run, state, files } = editor(); run('init'); run('create g kept'); run('create g undone'); run('undo');
     const before = state();

@@ -1,3 +1,4 @@
+import { ShapeKinds } from '../domain/ShapeKinds.js';
 import { ArgumentParser } from './ArgumentParser.js';
 import { EditCommand } from './EditCommand.js';
 import type { CommandToken } from './CommandToken.js';
@@ -12,6 +13,6 @@ export class AddToCommand extends EditCommand {
   }
   public override apply(candidate: SvgDocument): readonly string[] {
     candidate.reparent(this.id, this.parentId);
-    return [`${candidate.require(this.id).type}#${this.id} added to g#${this.parentId}`];
+    return [`${ShapeKinds.kindOf(candidate.require(this.id).describe())}#${this.id} added to g#${this.parentId}`];
   }
 }

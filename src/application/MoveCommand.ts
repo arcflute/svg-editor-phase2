@@ -1,3 +1,4 @@
+import { ShapeKinds } from '../domain/ShapeKinds.js';
 import { ArgumentParser } from './ArgumentParser.js';
 import { EditCommand } from './EditCommand.js';
 import type { CommandToken } from './CommandToken.js';
@@ -19,6 +20,6 @@ export class MoveCommand extends EditCommand {
   public override apply(candidate: SvgDocument): readonly string[] {
     const shape = candidate.require(this.id);
     shape.move(this.dx, this.dy);
-    return [`${shape.type}#${shape.id} moved by (${this.dx},${this.dy})`];
+    return [`${ShapeKinds.kindOf(shape.describe())}#${shape.id} moved by (${this.dx},${this.dy})`];
   }
 }

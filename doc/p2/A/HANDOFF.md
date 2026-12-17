@@ -30,6 +30,28 @@
 
 **当前状态**　A01-R1 已完成四项修订和本地复验。组长已反馈 CLI 验收通过，待 ChatGPT 最终审核。详见文末 A01-R1 记录。
 
+## A 接管后的 E01 同步边界修复（2026-12-17，本地待复核）
+
+此条独立于 A01 历史记录。修复从 E01 的已提交版本分出，只补记 A 的实测，保留 E 的提交与交接。尚未向 GitHub 写入，组长本人验收和 ChatGPT 独立复核均待确认。
+
+- 来源为 [#3](https://github.com/arcflute/svg-editor-phase2/pull/3) 的 `p2/E/01-attribute-handler`，原 head 为 `e588a5ae017b112eef0dc7446a06aceb3478fd91`。A 的本地分支为 `p2/A/fix-e01-sync`，实现与测试提交为 `3d04dc386df25af69c6ad94e5836782afa406d4d`。本分支不引入其他角色后续提交。
+- 集成对照点为 [#20](https://github.com/arcflute/svg-editor-phase2/pull/20) 已于北京时间 2026-12-15 23:36:27 合入的 `704d519f6c2793fc790ad96afd1468b1f9528796`。双亲依次为 `2f0c12f739fc3faa7a0a65bafd0d444b6073459d` 和 `9e545b02e00fa4e3e26d5e8e1b56f06040f89679`，tree 为 `3c4c67187208f4aeb59fa094cfcbeb0209ee3cc9`，与 R1 一致。组长先前反馈 A06-R1 严格测试 15/15，ChatGPT 先前独立复审核对 Node 22.15.0 和 22.24.0 全量各 471/471。这些结果仅对应 A06。
+- 缺陷与取舍。旧版只看对象的 `then`，遮蔽该属性后，原生 Promise 可通过 `apply` 并提交候选。参考 A03-R1 宿主及 C 的命令分派，在 `src/application/AttributeHandlers.ts` 的两个调用点共用的检查中先用 `node:util/types` 的 `isPromise`，用原型方法观察成功与失败并丢弃两个结果，避免再次读取兑现值。对象或函数形式的其他 thenable 只判断并拒绝，不调用其 `then`。不依赖宿主，不改事务或回退规则。处理器自身脱离返回值的异步副作用、恶意篡改原生 Promise 构造器或代理封装不在此保证内。
+- Codex 在 macOS arm64、Node 22.24.0、npm 10.9.9 上实测。原 #3 自带 22 文件 404/404。新增 `tests/p2/A/AttributeHandlerSync.test.ts` 先在原实现运行，9 项中 6 项失败。构建产物的严格子进程原版 4/10，遮蔽的成功和失败均误提交为蓝色、undo 2、redo 0。遮蔽拒绝时 `handles` 与 `apply` 子进程都退出 1。
+- 修复后执行 `npm run typecheck`、`NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/p2/A/AttributeHandlerSync.test.ts --reporter=verbose`、`NODE_OPTIONS=--unhandled-rejections=strict npm test`、`npm run build` 均退出 0，分别为 9/9 和 23 文件 413/413。构建后严格子进程 10/10，全部退出 0、stderr 为空。同步成功为蓝色、2、0。异步报 `attribute handlers must be synchronous` 并保持红色、1、1，下一事件循环端口关闭，redo 和后续编辑可用，兑现值二次读取及自定义 then 调用均为 0。
+- 另在独立本地候选上验证。首批 13 项不含 E，tree 为 `d183b85ae253d31a3251a6f7cfbcee7b247ed6bc`。在该候选上试合上述修复实现、#4、#6、#7，逐步严格执行 A 新测试和 E 测试，依次为 20/20、24/24、36/36、51/51。组合全量 37 文件 551/551，类型检查、构建、10 个严格子进程及与 final 的三组 CLI 字节对照均通过。未触及 #8、#9。
+- 后续由组长决定是否以专门修复 PR 先更新 #3 来源分支，复审新 head 后再处理 #3。不得先把旧缺陷并入 develop。无远端修复 PR 或正式修复合并时间可填。
+
+### E01-R1 · 在检查返回值前关闭同步编辑端口（2026-12-17）
+
+ChatGPT 对上版提出修订。已核实本地 `p2/A/fix-e01-sync` 的送审点 `22a47236611256f2317c51164bd1fe07409bae36` 尚未包含本次改动。A 追加实现和测试 `9b0717c1ee87c405575340f3a2ce7649cd051305`，交接前 tree 为 `5734f0a18d767b7e9bb83a6697ded831bde60d49`。原 #3 未改动。
+
+- 第一轮自审对照 `EditPort` 的生命周期。旧代码在 `apply` 返回后仍允许返回值的 getter 使用端口。对象或函数返回值都能让命令回显蓝色，实际与 redo 却为绿色。独立检查还发现 Proxy 的 `has` 陷阱和原生 Promise 的构造器 getter 可在检查过程中继续写入。
+- Codex 在 macOS arm64、Node 22.24.0、npm 10.9.9 上重新构建送审版，`verify-port.mjs` 0/6。先仅添加 `tests/p2/A/AttributeHandlerSync.test.ts` 的三例，原 9 项通过，新 3 项失败。两项命令均退出 1。采纳审核补丁，在 `src/application/AttributeHandlers.ts` 中 `apply` 正常返回后立即撤销端口，保留 `finally` 应对直接抛错，保留原有 Promise 检查。
+- 执行 `npm run typecheck`、`NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/p2/A/AttributeHandlerSync.test.ts --reporter=verbose`、严格全量及 `npm run build` 通过，专项 12/12，23 文件 416/416。端口 6/6，回调 14/14，严格子进程 10/10，额外边界由 1/3 到 3/3。捕获过期访问后回显、文档、redo 均为蓝色，未捕获时拒绝编辑，原红色和旧 redo 保留。
+- 第二轮自审在隔离检出上把实现试合到原 #3。只读核实 develop 为 `704d519f6c2793fc790ad96afd1468b1f9528796`，与固定快照相同。PR 接口显示的旧 base 字段未用于取代分支实际引用。加修订后 E01 的根项目 494/494。旧 13 项树仅作离线对照，依次加入更新的 #3、#4、#6、#7，严格专项 23、27、39、54 项均通过，最终 554/554，交接前组合 tree 为 `27789ff091418a955d0d0ef939c862905fcbd5f4`。额外检查 #4 首错保留、失败零通知及旧 redo，`E01+E02+E04` 子进程退出 0。三组 CLI 字节与 final 一致。
+- 另在首批 11 项加修订后的 #14 和 #15 的独立副本中试合更新的 E01，537/537。各组互不相加。本次只收紧同步端口，未提供进程隔离，未修订或验收 #6、#7 自身的异步问题。首批正式范围仍截止 #12。交接后的新 head 待组长本人验收和 ChatGPT 独立复审。远端无本次修订、PR 或合并时间，须另获授权后再更新并复核 #3 来源。
+
 ## A01 初次提交时的记录
 
 **当前状态**　A01 已提交 [PR #1](https://github.com/arcflute/svg-editor-phase2/pull/1)，本地回归和两轮自审完成，待组长人工复现与独立审核。下一步由组长决定是否合入，合入后核验并公布统一起点。尚未开始 A02。
@@ -81,6 +103,30 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | 
 2. 从 B–E 视角检查，单写祖先关系会让旧 final 也满足条件，单列宿主职责还可能让成员等待公共声明。补充完整 SHA 和旧基线检查，在 zsh 与 sh 中验证旧起点被拒绝。列出各角色可独立运行的用例、最小结构与替身边界。实际开工 SHA 只能在合入后核实。
 
 组长本人尚未确认。请复现上面的会话，观察三次 tree 和错误流，核查 AI 建议、角色边界和基线方法。实际审核意见和修改按原 PR 续记。未合入的 head 不可作为全组起点。
+
+## A 接管第二轮 · D03 XML 兼容性（2026-12-17，本地待复核）
+
+本条是独立修复记录。保留 A01 旧交接和 D 的全部记录。本轮未写入 GitHub，未批准、改目标或合并 PR，未进入 A07。组长本人验收、ChatGPT 对本次补丁的独立审核均待确认。
+
+- 来源为 [#14](https://github.com/arcflute/svg-editor-phase2/pull/14) 的 `p2/D/03-xml-readback`，head `839b9ca5ef23af1a81555004f86f26a390fea44c`。A 本地分支 `p2/A/fix-d03-xml-compat` 的实现和测试提交为 `47a38c67e4795641d867c8ddb41fc9cf7083f962`。该分支不含 E01、#15 或其他待合成员分支。
+- 首批限 #21、#22、#23、#24、#31、#32、#33、#25、#26、#11、#12。自 A06 `704d519f6c2793fc790ad96afd1468b1f9528796` 独立重演，累计 tree `d8bb9d3d1f9d48dfec2a13bd305066d983a4e7b6` 与保留副本一致。新版只读预检退出 0，无可见 CI。纯候选根 492/492（含严格复测 43），扩展 31/31，指标 19/19，XML 11/11。此前的 13 项方案已撤回。
+- 原因与反例。原 #14 把未知容器标记一律降级，且将原有未知 g 拒绝用例改为 rect。原自带 406/406，独立 XML 对照仅 7/11。真实会话先读入已有文件并建立 1 次 undo 与 1 次 redo。读取带未知标记的文件后，旧实现替换了活动文档、默认路径及历史，继续无参数保存会抹掉原文件标记。初加测试 4 项失败，最终测试单独覆盖到原实现时 77 项中 8 项失败。
+- 文件与接口。`src/infrastructure/XmlSvgCodec.ts` 保留单参数构造，第二参数可注入可信同步规则 `(elementName, dataKind) => boolean`，替换默认规则。`src/infrastructure/legacySvg.ts` 仅声明旧文件格式 `g` 与 `box` 的精确组合。只有普通容器、单行非空标记且规则明确返回 true 才能降级。已注册的专用读取器先处理，失败向上传播。其他标记报 `unsupported data-kind`，解码失败发生在会话提交之前。未调整领域、加载器或分派器，未引入插件。
+- 保留普通 g、旧 box 警告及子树。拒绝空白、跨行标记及错误叶子标记。降级警告中的 ID 换行仅在展示时替换为空格，文档 ID 原样保留。首版过早拒绝标记会遮蔽负宽度、未知子节点等原诊断。扩展反例后将降级判定放在普通形状验证之后，保持原错误优先级。恢复 g 断言并保留 rect，widget 改为显式注入，同时验证默认拒绝。
+- Codex 本机实测（macOS arm64，Node 22.24.0，npm 10.9.9）。`npm run typecheck`、`npm test -- tests/application/DocumentCommands.test.ts tests/infrastructure/XmlSvgCodec.test.ts tests/p2/D/XmlProviderReadback.test.ts --reporter=verbose`、`npm test`、`npm run build` 通过，专项 77/77，独立分支 24 文件 416/416。独立 XML 工具 11/11，额外编解码对照 24/24。三组 CLI 的退出码、双流及保存字节与 final 相同。
+- 另在纯 11 项候选上本地试合修复实现，再合入 [#15](https://github.com/arcflute/svg-editor-phase2/pull/15) 的 `f224b9a243aa30f86d1ccbc529a540fb66d5c7c6`，无冲突，32 文件 510/510，严格专项 43/43，XML 11/11 与额外 24/24，CLI 三组一致。#15 没有改回 XML。E01 独立保留在 `22a47236611256f2317c51164bd1fe07409bae36`，另行构建并复验属性回调 14/14。
+- 后续由组长决定是否以专门修复 PR 先更新 #14 来源，再复审 #14 的新 head。不得先合有缺陷的旧版。#15 须等修复后 #14 正式合入再改目标复核。
+
+### D03-R1 · 恢复普通 SVG 节点的首条错误顺序（2026-12-17）
+
+ChatGPT 对上版提出修订。A 在本地 `p2/A/fix-d03-xml-compat` 从送审点 `3dfc80c2103db621e6a3a1d5c6b4b0b469c69235` 追加实现与测试 `ce2e896da0717ac6dbcf25317dc7b74a61da924c`。交接前 tree 为 `032424391757730211ffa5e94e4d54e9eeff1d1e`。本次记录接续上段，原 #14 和 #15 均未改动。
+
+- 第一轮自审对照独立构建的 Phase 1 `final`。普通节点先解析数值和文本，再递归构造子树，最后创建父实例并校验降级。送审版提前递归，`<svg><g stroke-width="bad"><path/></g></svg>` 先报未知 path，遮蔽父节点的有限数值错误。另以计数读取器验证，父值或文本非法时，子读取器也已被错误调用。
+- Codex 在 macOS arm64、Node 22.24.0、npm 10.9.9 上先构建送审版。6,144 组定向对照中，864 组首错不同，接受与拒绝判定无差异。CLI 字节仅 8/12 相同，保存与 redo 仍为 12/12。先只添加 `tests/infrastructure/XmlSvgCodec.test.ts` 四例，专项 77 过 4 败。上述三项各退出 1。
+- 采纳审核补丁。在 `src/infrastructure/XmlSvgCodec.ts` 分离普通节点属性解析，保持专用读取器接收已构造子树，专用失败继续传播，保留标记策略、ID 预留和公开接口。执行 `npm run typecheck`、严格模式 `npm test -- tests/application/DocumentCommands.test.ts tests/infrastructure/XmlSvgCodec.test.ts tests/p2/D/XmlProviderReadback.test.ts`、严格全量及 `npm run build` 通过，专项 81/81，24 文件 420/420。严格模式设置 `NODE_OPTIONS=--unhandled-rejections=strict`。
+- 第二轮自审检查顺序和兼容性。6,144 组零差异，CLI 完整匹配及保存与 redo 各 12/12，专用读取与策略 26/26，旧 XML 对照 11/11 和 24/24，另测父子调用顺序等由 4/6 到 6/6。基础、19 命令及错误回放的双流和保存内容与 final 一致。
+- 在隔离检出上先将本次实现试合到原 #14，再试合到截至 #12 的 11 项快照，根项目 511/511。再加 #15 后 514/514，未覆盖 XML 修复。额外副本叠加 E01-R1 实现后 537/537，保留 A 两项交接以及 D、E 原记录。组合计数各自独立。未引入可选插件，未进入 A07。
+- 本地仅验证上述输入及同步读取契约。交接后的新 head 待组长本人验收和 ChatGPT 独立复审。远端无本次修订、PR 或合并时间。后续须先获授权更新 #14 来源并复审，再按依赖处理 #15。
 
 ## A01-R1 审核修订（2026-12-14）
 

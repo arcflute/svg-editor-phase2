@@ -1,3 +1,4 @@
+import { isPromise } from 'node:util/types';
 import { InputError } from './InputError.js';
 import type { TreeNodeView, TreeView } from './DocumentView.js';
 import type { NodeInfo } from './NodeInfo.js';
@@ -43,8 +44,8 @@ export class TreeDecorators {
   private label(value: unknown): string {
     if (typeof value !== 'string' || /[\p{Cc}\u2028\u2029]/u.test(value)) {
       // Invalid async plugins must not leave a rejected promise behind after the CLI reports the error.
-      if (value && typeof value === 'object' && 'then' in value && typeof value.then === 'function') {
-        void Promise.resolve(value).catch(() => {});
+      if (isPromise(value)) {
+        void Promise.prototype.then.call(value, () => undefined, () => undefined);
       }
       throw new InputError('tree decorator must return a single-line string');
     }

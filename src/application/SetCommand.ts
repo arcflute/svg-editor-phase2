@@ -1,3 +1,4 @@
+import { ShapeKinds } from '../domain/ShapeKinds.js';
 import { AttributeHandlers } from './AttributeHandlers.js';
 import { ArgumentParser } from './ArgumentParser.js';
 import { EditCommand } from './EditCommand.js';
@@ -23,6 +24,6 @@ export class SetCommand extends EditCommand {
   public override apply(candidate: SvgDocument): readonly string[] {
     const shape = candidate.require(this.id);
     const value = this.handlers.set(candidate, shape, this.attribute, this.#value);
-    return [`${shape.type}#${shape.id} updated: ${new TextPresenter().attribute(this.attribute, value)}`];
+    return [`${ShapeKinds.kindOf(shape.describe())}#${shape.id} updated: ${new TextPresenter().attribute(this.attribute, value)}`];
   }
 }
