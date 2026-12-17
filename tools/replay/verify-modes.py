@@ -76,3 +76,30 @@ with tempfile.TemporaryDirectory(prefix='svg subsets # ') as temp:
                    b'error: id already exists: n\n'), err
     assert b'g#n (box) *' in out and b'text#n-label  (21,17) "test" *' in out, out
     print('4 rejected edits preserve required children and redo in both CLI modes')
+
+    # Compare the same basic session with *all* optional features off, including labels.
+    import hashlib
+    import shutil
+    case = repo / 'tools/replay/sessions/phase1-basic'
+    config.write_text(json.dumps({'plugins': [dict(entry, enabled=False) for entry in items]}))
+
+    def basic(argv):
+        cwd = root / 'basic'
+        shutil.copytree(case / 'fixture', cwd)
+        streams = invoke(argv, (case / 'input.txt').read_bytes(), cwd)
+        files = {path.relative_to(cwd): path.read_bytes() for path in cwd.rglob('*') if path.is_file()}
+        shutil.rmtree(cwd)
+        return streams, files
+
+    reference = basic([main])
+    assert reference[0] == tuple((case / f'expected.{stream}.txt').read_bytes() for stream in ('stdout', 'stderr'))
+    assert basic(['--input-type=module', '-e', driver, '0']) == reference
+    assert basic([main, '--config', config]) == reference
+    print('Basic session with all plugins disabled matches default streams and files')
+    data = b'init\ncreate rect r1 10 20 100 50 red\ntree\nundo\ntree\nredo\ntree\n'
+    out, err = invoke([main], data, session)
+    trees = [part.split(b'svg> ')[0] for part in out.split(b'svg> svg (800x600)\n')[1:]]
+    assert not err and list(map(len, trees)) == [49, 0, 49] and trees[0] == trees[2]
+    digest = hashlib.sha256(out).hexdigest()
+    assert len(out) == 303 and digest == '011c30b29639e33b95c564f3b830f7a3a237c545b5161d600c62a1d1f99ae334'
+    print('CLI stdout 303, stderr 0, trees 49/0/49, sha256', digest)
