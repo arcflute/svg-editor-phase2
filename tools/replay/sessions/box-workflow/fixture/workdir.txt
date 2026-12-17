@@ -1,0 +1,1 @@
+Isolated fixture workdir for save flowchart-box.svg during dual-assembly replay.
