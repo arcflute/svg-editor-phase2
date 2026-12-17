@@ -39,6 +39,8 @@ with tempfile.TemporaryDirectory(prefix='svg-check-') as temp:
             assert out.count(b'circle: 1  text: 1  rect: 2  (total 4, containers 2)')==2
             assert out.count(b'circle: 1  text: 1  rect: 1  (total 3, containers 2)')==2
             assert b'rect: 1  text: 1  circle: 1  (total 3, containers 1)' in out and saved==files(test/'fixture')
+        for key, content in sorted(saved.items()):
+            print(case, key, len(content), digest(content))
         print(case,len(out),len(err),digest(out),digest(err),'MATCH')
     data=b'init\ncreate box n 1 2 60 20 "hi"\nsave n.svg\ntree\nset n fill lime\ntree\nundo\ntree\nredo\ntree\nread n.svg\ntree\ndelete n-rect\ntree\n'
     def fresh(args):

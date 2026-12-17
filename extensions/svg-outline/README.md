@@ -111,3 +111,23 @@ svg
 测试结束后关闭临时副本并放弃修改。若误入图像预览，右击标签页，选择“重新打开编辑器的方式”中的“文本编辑器”。
 
 VS Code 请求文档符号时，扩展从 `document.getText()` 读取当前内容，包含尚未保存的编辑。每次独立构建符号树，已取消的请求跳过读取。遇到 XML 语法错误时丢弃本次构建的整棵树。下次请求会重新解析，修复后的名称和位置会一起更新。
+
+## Mac 扩展宿主复验
+
+在主仓库根目录完成 `sh tools/verify.sh` 后执行。只打开本仓库自带且已核查的临时样例，使用独立用户目录。不要把路径改成其他工作区。
+
+```zsh
+(
+  set -eu
+  VS_WORK=$(mktemp -d "${TMPDIR:-/tmp}/vsc-XXXXXX")
+  echo "$VS_WORK"
+  touch "$VS_WORK/.svg-host-test"
+  cp -R extensions/svg-outline/tests/fixtures "$VS_WORK/fixtures"
+  CODE="/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
+  "$CODE" --user-data-dir="$VS_WORK/profile" --extensions-dir="$VS_WORK/no-extensions" --disable-extensions --disable-telemetry --disable-updates --disable-workspace-trust --skip-welcome --skip-release-notes --extensionDevelopmentPath="$PWD/extensions/svg-outline" --extensionTestsPath="$PWD/extensions/svg-outline/tests/host.cjs" --new-window "$VS_WORK/fixtures" > "$VS_WORK/run.log" 2>&1 || { tail -15 "$VS_WORK/run.log"; exit 1; }
+  for i in {1..20}; do [[ -s "$VS_WORK/host-result.json" ]] && break; sleep 1; done
+  cat "$VS_WORK/host-result.json"
+)
+```
+
+查看 `host-result.json`。脚本通过开发宿主检查扩展激活、文件徽章提供器、原生符号命令返回的选择位置、未保存的重命名与移动、残缺 XML 及修复后恢复。实际徽章颜色、界面布局和点击跳转可按[演示与截图](../../doc/p2/B/extension.md)人工核对。
