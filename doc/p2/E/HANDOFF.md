@@ -1,6 +1,6 @@
 # E 组交接记录
 
-**当前进度**　LWJLYQ · E01、E02、[E03 #6](https://github.com/arcflute/svg-editor-phase2/pull/6) 已通过本人验收。E04 保存基准及状态通知已通过本地验证，[草稿 PR #7](https://github.com/arcflute/svg-editor-phase2/pull/7) 已创建，成员本人验收通过。下一步为 E05 独立星号插件。
+**当前进度**　LWJLYQ · E01 至 [E04 #7](https://github.com/arcflute/svg-editor-phase2/pull/7) 已通过本人验收。E05 独立星号插件已通过本地验证，[草稿 PR #8](https://github.com/arcflute/svg-editor-phase2/pull/8) 已创建，成员本人验收通过。下一步为 E06 类型标签和总交接。
 
 ## E01 · set 的属性处理器匹配与冲突拒绝
 
@@ -240,3 +240,44 @@ tree
 **AI 建议与复核**　把快照生成安排在文件替换之前，防止快照异常发生在写盘之后。故障注入验证快照失败未生成新文件、未发成功通知，旧基准和 redo 仍可用。另验证保存回调能读到已落盘的内容、更新后的路径和已清空的历史。
 
 **本人验收（LWJLYQ）**　成员本人已确认 E04 的 15 项测试全部通过，状态通知演示符合预期，认可保存基准和观察者模式的设计。专项测试与演示用内存存储和模拟观察者，真实 CLI 文件回放未装配观察者。A 的宿主接线待联调。
+
+## E05 · 独立 modified-star 插件
+
+| 项目 | 记录 |
+|---|---|
+| 成员及范围 | LWJLYQ · E · Phase 2 §5 的星号标记、实例隔离、祖先传播及 [ADR-02](ADR-02-modified-star.md)。 |
+| 分支与目标 | `p2/E/05-modified-star` → `p2/E/04-document-state`，最终目标 `develop`。 |
+| 起点与依赖 | 统一起点 `1cdd4c231d9ecf05c8f7e09989fc2a2ddbfc0558`，依赖 E03 树行后缀和 E04 状态通知，父提交 `df36819592c168a436628ceef5830d1f1cb2e4e4`。 |
+| 插件实现及测试 | [`c9f91bb42683f7757618519ea5a085b283148da3`](https://github.com/arcflute/svg-editor-phase2/commit/c9f91bb42683f7757618519ea5a085b283148da3) |
+| 上一 PR 与最早时间 | [E04 #7](https://github.com/arcflute/svg-editor-phase2/pull/7) 创建于 2026-12-15 00:35:20，本次最早 2026-12-15 00:55:20。均为北京时间（UTC+8）。 |
+| 本次 PR 与创建时间 | [E05 #8](https://github.com/arcflute/svg-editor-phase2/pull/8) · 2026-12-15 15:04:03，与 #7 相隔 14 小时 28 分 43 秒。已核实来源、临时目标及 12 个变更文件含本交接。GitHub 创建时未返回检查项。 |
+| 下次最早新建 PR | 2026-12-15 15:24:03，创建前须复查两库。 |
+| 文件 | `plugins/modified-star/` 的 `src/index.ts`、`src/ModifiedStar.ts`、清单、锁文件、tsconfig、README 和 `test/activation.test.mjs`，`tests/p2/E/` 下的 `ModifiedStar.test.ts`、`starEditor.ts`、`demo-star.ts`，另有 ADR-02 和本交接。 |
+
+### 行为与调用
+
+每次 `activate(context, options)` 都以 `decorators/modified-star` 注册一个新实例。options 当前不使用。包名为 `@svgframe/plugin-modified-star`，编译入口为 `dist/index.js`。包内只用公开快照的最小结构与 Node 标准库，无运行时第三方依赖。开发依赖及锁文件仅服务于独立编译。
+
+- `src/application/EditorSession.ts` 的 `notify` 在提交后调用 `onDocumentState({ current, baseline })`。新增节点立即标星，修改传播到所有祖先和画布。手动改回或撤销回保存点会消除对应标记。删除和重排影响子列表所属容器。跨组移动还标记移动的节点和两侧受影响的祖先。
+- `TreeCommand.execute` 通过 `TreeDecorators.suffixes` 调用同一实例的 `decorate(node)`，按注册顺序向 `TextPresenter.tree` 提供后缀。插件只返回星号或空串。失败操作不刷新标记。禁用时不注册实例。
+- 注册失败向宿主传播。实测重复注册返回 `error: duplicate registration: decorators/modified-star`，保留原实例。通知异常和非法标签沿用 E04、E03 处理。比较仅覆盖公开快照，每次通知需要遍历基准和当前树。
+
+### 安装与验证
+
+macOS arm64，Node.js 22.24.0，npm 10.9.9。以下命令在仓库根目录运行，根项目已安装锁定依赖。
+
+| 检查 | 本地实测 |
+|---|---|
+| `npm --prefix plugins/modified-star ci`、`npm --prefix plugins/modified-star test` | 使用缓存首次安装后，另在临时副本执行 `npm ci --offline --ignore-scripts --no-audit --no-fund`。独立编译和包入口测试 3/3 通过。 |
+| `npm test -- tests/p2/E/ModifiedStar.test.ts --reporter=verbose` | 实现前因入口尚不存在而无法加载，完成后 11/11 通过。使用模拟注册上下文和内存存储、真实图形、XML 编解码、会话与树命令。 |
+| `npm run typecheck`、`npm test`、`npm run build` | 均通过，根项目 26 个测试文件共 446/446 通过。独立包的 3 项另计。 |
+| `node --import tsx tests/p2/E/demo-star.ts` | 新建全标，保存清空，改色只标矩形、父组和画布。模拟保存失败时保留，undo 清空，redo 恢复。 |
+| `git diff --exit-code df36819 c9f91bb -- src` | 差异为空。实现提交仅新增插件、测试及 ADR。暂存与提交后空白检查均通过。 |
+
+在隔离目录运行 `npm pack` 并离线安装产物，使用 develop 的 `70630e6e9586424b36b06e951933dc75559e15ef` 所含 PluginHost、PluginRegistry，临时注入标签验证函数。验证清单激活、重复注册拒绝、真实文件写入与写入失败、undo 和 redo。另按 E04 的输入对比默认 CLI 与独立编译的 final，stdout 503 字节、stderr 43 字节、保存 SVG 195 字节，各自完全一致。
+
+**AI 建议与核查**　按内容比较并在实例中只保存标记集合。复核时特意检查了遍历提前结束可能漏标后续兄弟的情况。包入口测试验证两个子节点同时变化时均标星，替换某个节点、重排和两个会话相同 ID 的用例也通过。
+
+**集成顺序**　组长先按 #3、#4、#6、#7 的依赖顺序合入。每次父项合入后将对应子 PR 改指 `develop` 并复核差异。保留本插件原始分支和实现提交，勿将 E05 合回 E04。A 在 `src/bootstrap/main.ts` 的装配处先激活插件，再按注册顺序把同一实例传给 E04 观察列表和 E03 渲染端。示例见 `tests/p2/E/starEditor.ts`。默认 CLI 未启用该插件，正式代码装配与配置装配的两份接入证明待 A 协调。临时宿主验证仅覆盖上述场景。
+
+**本人验收（LWJLYQ）**　成员本人已确认 E05 的 3 项独立测试和 11 项专项测试全部通过，星号演示符合预期，认可按保存内容判断修改状态及向祖先传播的设计。
