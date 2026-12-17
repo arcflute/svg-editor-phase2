@@ -1,6 +1,8 @@
-# SVG Outline · B01 文件标记
+# SVG Outline · 文件标记与原生大纲
 
 在 VS Code 桌面版的资源管理器中，本地 `.svg` 文件显示 `[]`。扩展名忽略大小写。只有 `file:` 资源参与检查，目录、失效路径和非本地资源都跳过。标记只出现在文件旁，不传递到父目录。文件链接跟随目标判断。
+
+将本地 SVG 作为文本打开后，资源管理器下方的“大纲”列出根元素、容器和叶子。含有非空 `id` 的节点显示为 `标签名#id`，其他节点只显示标签名。同名元素分别保留。
 
 ## 开发运行
 
@@ -15,7 +17,7 @@ code --new-window --extensionDevelopmentPath="$($PWD.Path)" .\tests\fixtures
 
 `check` 依次做类型检查、Vitest 测试和编译。VS Code 会在新窗口加载 `dist/extension.js`，在启动完成后请求文件标记。修改源码后重新运行 `npm.cmd run check`，在扩展开发宿主中执行“开发人员: 重新加载窗口”。
 
-## 人工验收
+## B01 文件标记验收
 
 在新开的扩展开发宿主中，先保持所有文件关闭，展开 `folder.svg`。确认资源管理器的徽章设置 `explorer.decorations.badges` 已启用。
 
@@ -34,3 +36,24 @@ git status --short -- ..\..\examples
 ```
 
 如果启动前仓库样例目录干净，检查后也应无输出。文件装饰只查询路径和文件状态，不解析 SVG 内容。
+
+## B02 大纲验收
+
+1. 在普通 VS Code 窗口中用文本编辑器打开仓库的 `examples/flowchart.svg`，展开“大纲”，记录原来显示的内容。若已安装其他 XML 或 SVG 扩展，记录其影响。
+2. 在扩展开发宿主中打开 `tests/fixtures/outline.svg`。若显示图像，右击编辑器标签页，选择“重新打开编辑器的方式”中的“文本编辑器”。
+3. 展开资源管理器下方的“大纲”，按位置排序，逐级展开 `svg`、`g#flow` 和 `g#start`。检查下列结构并保留截图。
+
+```text
+svg
+├─ g#flow
+│  ├─ g#start
+│  │  ├─ rect#box
+│  │  └─ text
+│  ├─ rect
+│  └─ rect
+└─ circle#end
+```
+
+4. 使用上面的仓库样例命令打开 `flowchart.svg`，检查 `g#flowchart` 下依次出现 `g#node1`、`g#node2` 和 `line#arrow1`。对比普通窗口的观察结果。
+
+扩展通过 `registerDocumentSymbolProvider` 接入原生大纲，使用 `saxes` 解析编辑器当前文本。开始标签按顺序挂入父节点，结束标签退出当前层。自闭合标签也有对应的结束事件。此步只验证层级、顺序和名称，使用行级范围，精确源码定位另行验收。
