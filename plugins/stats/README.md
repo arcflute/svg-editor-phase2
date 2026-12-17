@@ -27,4 +27,4 @@ npm --prefix plugins/stats test
 
 - `package.json` 声明 `"contributes": { "commands": ["stats"] }`。
 - 默认导出 `StatsPlugin` 实例，`activate(context, _options)` 同步调用 `context.register('commands', 'stats', new StatsCommandProvider())`。
-- 本包开发与验证保持独立（待组长制作接入证明），未提前修改根启动入口 `src/bootstrap/main.ts` 或创建真实 `plugins.config.json`。
+- 两种装配使用相同的包。用 `git diff --name-status p2/demo-final/stats-code^ p2/demo-final/stats-code` 检查代码接入。将两处 `-code` 换成 `-config` 检查配置接入。

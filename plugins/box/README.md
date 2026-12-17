@@ -21,12 +21,11 @@ npm --prefix plugins/box run typecheck
 npm --prefix plugins/box test
 ```
 
-插件测试只使用测试内的假注册上下文、假编辑端口和本包提供的实现，不依赖其他插件或宿主装配；测试运行器为 Node `node:test`，通过 `tsx` 加载 TypeScript 源。包入口当前指向 `src/index.ts`，并从内核领域模块导入公开类与端口；A 最终需要提供稳定的公共导出/构建路径与正式守卫，并在代码和配置两种装配中加载本包。
+独立测试通过 Node 的测试运行器和 tsx 使用源码、注册替身和编辑端口替身。生产入口为 `dist/index.js`，声明为 `dist/index.d.ts`。先编译本包，再编译 CLI。启动时两者都使用仓库根 `dist/domain/` 下同一套领域类，避免不同模块实例的树节点私有字段互不兼容。请使用编译后的 CLI，不要将源码启动器与编译版插件混用。
 
-## 接入要点
+## 接入与读回
 
-- **逻辑/显示类型**：`Box` 的显示类型是 `g`，`describe().kind` 为 `box`；A 应把 `ShapeKinds.kindOf` 传入 E 的 `kindOf` 注入点，不要只按显示类型识别 box。
-- **XML 识别**：`BoxProvider` 声明 `displayKind='g'`、`dataKind='box'` 并提供 `readElement`；加载 box 且读入损坏的 box 时选择拒绝整个读入，不降级。
-- **属性处理器**：`BoxFillHandler`/`BoxLabelHandler` 只依赖 `NodeInfo`/`EditPort` 结构（见 `src/AttributePorts.ts`）；A/E 应把它们绑定到真实 `AttributeHandlers` 的候选文档端口与事务守卫，处理器本身不重入 `set`、不创建历史、不吞错误。
-- **命令摘要**：D 的 `CreateCommand` 已用提供者逻辑类型输出 `box#…` 与显示子件摘要；其余共享命令仍是既有 `shape.type` 实现，若要复现 §6.1 B 的 `box#` 摘要，A/C 需使用逻辑类型映射。
-- **独立包边界**：本包不导入 `src/bootstrap`、`src/host`、`src/registry`、其他插件或 E 的内部实现；当前类型端口是 v4 约定的最小结构镜像，最终公共导出由 A 收口。
+- Box 继承公开的 Group，`describe().kind` 返回逻辑名 box。组合根向属性和树扩展注入 ShapeKinds.kindOf。create 与 move 显示逻辑名，tree 中的 g 可由独立标签插件标注。
+- BoxProvider 匹配 `g` 和 `data-kind="box"`，校验直接子部件。派生 ID 冲突、缺件和类型错误均拒绝整个操作。
+- BoxFillHandler 和 BoxLabelHandler 只通过 EditPort 改候选子件。执行中失败由宿主丢弃候选。移出、删除必要子件及解散复合节点受结构约束保护。
+- 接入差异可以在共同父提交上比较 `p2/demo-final/box-code` 和 `p2/demo-final/box-config`，分别查看相对于各自第一父的变更。

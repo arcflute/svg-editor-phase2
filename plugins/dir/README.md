@@ -40,4 +40,4 @@ npm --prefix plugins/dir test
 
 - `package.json` 声明 `"contributes": { "commands": ["dir"] }`。
 - 默认导出 `DirPlugin` 实例，`activate(context, options)` 支持通过 `options.directory` 注入自定义 `DirectoryPort` 或 `options.cwd` 覆盖目录；默认使用 `new NodeDirectoryAdapter()`（读取进程当前 `process.cwd()`）。
-- 本包开发与验证保持独立（**待组长制作接入证明**），未修改根启动入口 `src/bootstrap/main.ts` 或内核文件。
+- 两种装配使用相同的包。用 `git diff --name-status p2/demo-final/dir-code^ p2/demo-final/dir-code` 检查代码接入。将两处 `-code` 换成 `-config` 检查配置接入。
