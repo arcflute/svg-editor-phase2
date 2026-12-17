@@ -1,6 +1,6 @@
 # C 角色交接记录
 
-**当前状态**　C03（独立 `plugins/stats/` 插件包）已完成本地实现、独立包构建/测试、全量回归与 CLI SHA-256 验证，[PR #27](https://github.com/arcflute/svg-editor-phase2/pull/27) 已创建（`p2/C/03-stats-plugin` → `p2/C/02-builtin-commands`，`createdAt` 为北京时间 `2026-12-16 14:42:18`，**待组长制作接入证明**）并完成回填。待满 20 分钟间隔（不早于北京时间 `2026-12-16 15:02:18`）后进入 **C04**（独立 `plugins/dir/` 插件包）。
+**当前状态**　C04（独立 `plugins/dir/` 插件包与目录适配器）已完成本地实现、独立包构建/测试、真实临时目录与根集成验证，[PR #28](https://github.com/arcflute/svg-editor-phase2/pull/28) 已创建（`p2/C/04-dir-plugin` → `p2/C/03-stats-plugin`，`createdAt` 为北京时间 `2026-12-16 15:10:30`，**待组长制作接入证明**）并完成回填。待满 20 分钟间隔（不早于北京时间 `2026-12-16 15:30:30`）后进入 **C05**（`tools/replay/` 黑盒字节比较器）。
 
 ## C01 · 通用命令注册分发
 
@@ -225,3 +225,75 @@ npm --prefix plugins/stats test
 - **替身与范围**：`tests/p2/C/StatsPlugin.test.ts` 中含 `box` 的共同样例通过构造只读 `CommandNodeInfo` 替身验证（当前分支未合入 D 的 `box` 插件）；独立 `plugins/stats` 测试使用假 `Registration` 上下文。
 - **组长接入提醒**：使用方式 B（`plugins.config.json`）加载 `./plugins/stats` 前须先执行 `npm --prefix plugins/stats ci && npm --prefix plugins/stats run build` 生成 `plugins/stats/dist/index.js`；并将真实 `SvgDocument` 转换为 `CommandNodeInfo`（`g` 与 `box` 置 `container: true`）通过 `readRoot` 传入 `CommandDispatcher`。
 - **下一步**：完成 C03 PR 创建与回填后，间隔 ≥ 20 分钟进入 **C04**（独立 `plugins/dir/` 插件包）。
+
+---
+
+## C04 · 独立 `dir` 命令插件包与目录适配器
+
+| 项目 | 记录 |
+|---|---|
+| 成员与角色 | `crazykunkun`（本地 Git 作者 `linyc`），角色 C（命令分发、stats、dir 与回放工具） |
+| 本步编号 | C04（独立 `dir` 包，包含目录端口、适配器和真实临时目录验证） |
+| 分支与目标 | `p2/C/04-dir-plugin` → `p2/C/03-stats-plugin`（因 PR #27 尚未合入而连锁指向父分支；父链 PR #25 → PR #26 → PR #27 合入后再将本 PR 改指 `develop`，**待组长制作接入证明**） |
+| 父基线 | `f0890488fa21be2826a425d6561dfeb1e78c3467`（`p2/C/03-stats-plugin` 最终回填提交） |
+| 实现提交 SHA | `deae629a62724dccc87e2d1e5e2a574c39831470` |
+| 依赖 PR | 连锁依赖 [PR #27](https://github.com/arcflute/svg-editor-phase2/pull/27)（及父链 [PR #25](https://github.com/arcflute/svg-editor-phase2/pull/25)、[PR #26](https://github.com/arcflute/svg-editor-phase2/pull/26)） |
+| 改动文件 | `plugins/dir/package.json`、`plugins/dir/package-lock.json`、`plugins/dir/tsconfig.json`、`plugins/dir/README.md`、`plugins/dir/src/DirPorts.ts`、`plugins/dir/src/NodeDirectoryAdapter.ts`、`plugins/dir/src/DirCommand.ts`、`plugins/dir/src/DirCommandProvider.ts`、`plugins/dir/src/DirPlugin.ts`、`plugins/dir/src/index.ts`、`plugins/dir/test/dir.test.mjs`、`tests/p2/C/DirPlugin.test.ts`、`doc/p2/C/HANDOFF.md` |
+| 上一 PR 与最早允许时间 | 已分页查询 `arcflute/svg-editor-phase2` 与 `arcflute/dsh-plugin` 中 `crazykunkun` 全部状态 PR；上一项 [#27](https://github.com/arcflute/svg-editor-phase2/pull/27) 创建于北京时间 `2026-12-16 14:42:18`（`2026-12-16T06:42:18Z`），本次最早允许时间 `2026-12-16 15:02:18`（已于 UTC `2026-12-16T07:05:26Z` 核实满足 ≥ 1200 秒） |
+| 本次 PR URL 与创建时间 | [#28](https://github.com/arcflute/svg-editor-phase2/pull/28) · `2026-12-16 15:10:30`（UTC+8，GitHub `createdAt` 为 `2026-12-16T07:10:30Z`）；下一次新建 PR 最早北京时间：`2026-12-16 15:30:30`（UTC+8，须再查两库最新记录） |
+| 首次远端回读 | `OPEN`、非草稿，`p2/C/03-stats-plugin` ← `p2/C/04-dir-plugin`，初始 head 为 `c013b3ebe5ba6d44f694b2a9a99409cfdc219ff6`，13 个变更文件含 `doc/p2/C/HANDOFF.md`（不含 `lab2-C/`、`dist/`、`node_modules/`）。回填提交仅更新本文件 |
+
+### 本次功能与适配器模式说明
+
+1. 新增完全独立的插件包 `plugins/dir/`（`@svgframe/plugin-dir`，`"contributes": { "commands": ["dir"] }`），仅依赖包内 `DirPorts.ts`，不导入仓库生产内核或宿主代码。
+2. **适配器模式角色对应**：
+   - **Target**：`DirectoryPort`（[DirPorts.ts](../../../plugins/dir/src/DirPorts.ts)），定义 `currentPath(): string` 与 `readEntries(path: string): readonly DirectoryEntry[]`；
+   - **Adaptee**：Node `node:fs`（`readdirSync(path, { withFileTypes: true })`）与 `process.cwd()`；
+   - **Adapter**：`NodeDirectoryAdapter`（[NodeDirectoryAdapter.ts](../../../plugins/dir/src/NodeDirectoryAdapter.ts)），将 Node `Dirent` 映射为冻结的 `DirectoryEntry`（`directory` / `file` / `symlink` / `other`），过滤 `.` 和 `..`；
+   - **Client**：`DirCommand` 与 `DirCommandProvider`（[DirCommand.ts](../../../plugins/dir/src/DirCommand.ts)、[DirCommandProvider.ts](../../../plugins/dir/src/DirCommandProvider.ts)），不直接依赖 `node:fs` 或 `process`。
+3. **格式化规则与题面样例差异**：
+   - 正文规定 `[DIR]`、`[FILE]` 标记后用**两个空格**连接名称；题面示例块中 `[FILE] demo.svg` 仅有一个空格，本实现严格按正文规则对所有条目输出两个空格（`[DIR]  <name>`、`[FILE]  <name>`、`[LINK]  <name>`、`[OTHER]  <name>`）并以此为测试断言依据（详见 [plugins/dir/README.md](../../../plugins/dir/README.md)）。
+   - 组顺序：`[DIR]` → `[FILE]` → `[LINK]` → `[OTHER]`，组内按 Unicode 码点升序稳定排序；包含 `.` 开头隐藏项，排除 `.` 与 `..`；空目录输出 `(empty directory)`；读取失败报 `cannot read directory: <path>`（CLI 加 `error: ` 前缀）并可继续执行后续命令。
+4. **符号链接与状态不变策略**：
+   - `NodeDirectoryAdapter` 使用 `readdirSync(..., { withFileTypes: true })`（不追随符号链接目标，不遍历链接目录），符号链接统一标记 `[LINK]  <name>`（包括断链），其他特殊文件标记 `[OTHER]  <name>`。
+   - `requiresDocument = false`，未 `init`/`read` 即可执行；`read`/`save` 不改变工作目录，成功或失败均不修改文档、dirty 状态、undo/redo 栈或 IO 撤销屏障。
+5. 未修改根启动文件 `src/bootstrap/main.ts`、`src/application/*` 或 `plugins/stats/*`；**待组长在接入证明中按方式 A/B 接入本包**。
+
+### 公开接口与调用示例
+
+- 清单与入口：`plugins/dir/package.json`（`"main": "./dist/index.js"`, `"exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } }`, `"contributes": { "commands": ["dir"] }`）。
+- 默认导出：`DirPlugin` 实例，`activate(context, options?)` 支持通过 `options.directory` 注入替身/适配器或 `options.cwd` 覆盖工作目录；无参时默认使用 `new NodeDirectoryAdapter()`（`process.cwd()`）。
+
+```sh
+npm --prefix plugins/dir ci
+npm --prefix plugins/dir run typecheck
+npm --prefix plugins/dir test
+```
+
+### 环境、真实测试命令与结果
+
+- 环境：macOS (`darwin arm64`)，Node.js `v22.24.0`（`npm 10.9.9`），Vitest `5.0.5`。
+
+| 检查项 | 命令 | 结果 | 状态 |
+|---|---|---|---|
+| 独立 `dir` 包类型检查 | `npm --prefix plugins/dir run typecheck` | 退出码 0 | 通过 |
+| 独立 `dir` 包构建与 `node:test` | `npm --prefix plugins/dir test` | 构建成功，`node --test` 4/4 通过（覆盖替身双空格、排序、隐藏项、失败恢复与真实临时目录/符号链接/断链） | 通过 |
+| 独立 `stats` 包回归 | `npm --prefix plugins/stats test` | 6/6 通过 | 通过 |
+| 角色 C 严格测试 | `NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/p2/C/ --reporter=verbose` | 4 文件 20/20 通过（含 C04 3 项集成测试） | 通过 |
+| 根项目类型检查与全量测试 | `npm run typecheck && npm test` | 25 文件 413/413 通过（较 C03 +1 文件 +3 项） | 通过 |
+| 根项目构建与差异检查 | `npm run build && git diff --check` | 退出码 0 | 通过 |
+| 构建后 CLI 冒烟回放 | `node dist/bootstrap/main.js` | 退出码 0，stderr 0 字节，stdout 303 字节，SHA-256 `011c30b29639e33b95c564f3b830f7a3a237c545b5161d600c62a1d1f99ae334` | 通过 |
+| `tools/replay`、真实宿主方式 A/B 加载证明 | — | — | 未执行 / 待后续步骤与组长制作接入证明 |
+
+### AI 建议核查与人工确认
+
+- **AI 建议与检查核对**：
+  1. 核对题面 2.2 节正文与代码样例后，确认正文规定「标记后用两个空格连接名称」而样例 `[FILE] demo.svg` 少了一个空格；采纳按正文统一输出两个空格并在 `plugins/dir/README.md` 与本交接注明差异。
+  2. 为覆盖真实文件与符号链接/断链行为，在独立包 `dir.test.mjs` 使用 `mkdtempSync` 创建含隐藏目录、隐藏文件、普通文件、文件软链、目录软链和断链的真实临时目录验证 `NodeDirectoryAdapter` 一次全部通过，且目录内容只读不变。
+- **人工核查状态**：**待本人确认**（本步由定时任务自动执行并验证；请本人复跑 `PATH="/Users/tomato/.nvm/versions/node/v22.24.0/bin:$PATH" npm --prefix plugins/dir test && PATH="/Users/tomato/.nvm/versions/node/v22.24.0/bin:$PATH" npm test -- tests/p2/C/DirPlugin.test.ts --reporter=verbose` 核对）。
+
+### 风险、替身范围与后续集成说明
+
+- **替身与范围**：`plugins/dir/test/dir.test.mjs` 既包含内存 `DirectoryPort` 替身（覆盖反转输入稳定排序与读失败恢复），也包含真实 `NodeDirectoryAdapter` 临时目录测试；根集成测试通过 `options.cwd` 隔离临时工作目录与文档目录。
+- **组长接入提醒**：方式 B 加载 `./plugins/dir` 前须执行 `npm --prefix plugins/dir ci && npm --prefix plugins/dir run build` 生成 `plugins/dir/dist/index.js`；生产启动时不传 `options.cwd` 即可默认读取 CLI 进程 `process.cwd()`。
+- **下一步**：完成 C04 PR 创建与回填后，间隔 ≥ 20 分钟进入 **C05**（`tools/replay/` 黑盒字节比较器及自测）。
