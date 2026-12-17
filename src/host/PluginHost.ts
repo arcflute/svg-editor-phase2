@@ -14,6 +14,11 @@ export type Validators<T extends Extensions> = {
   readonly [K in Category]: (value: unknown, key: string) => value is T[K];
 };
 
+/** Optional composition-root adapters capture stable public ports, preserving the plugin receiver. */
+export type Bindings<T extends Extensions> = {
+  readonly [K in Category]: (value: T[K]) => T[K];
+};
+
 function line(text: string): string {
   return text.replace(/[\r\n\u2028\u2029]/gu, ' ');
 }
@@ -46,6 +51,7 @@ export class PluginHost<T extends Extensions> {
   public constructor(
     private readonly registry: PluginRegistry<T>,
     private readonly validators: Validators<T>,
+    private readonly bindings?: Bindings<T>,
   ) {}
 
   /** Returns one complete diagnostic on failure, undefined on success. No I/O. */
@@ -85,8 +91,10 @@ export class PluginHost<T extends Extensions> {
             this.validators[category](implementation, key) !== true) {
           throw new TypeError('invalid registration');
         }
+        const port = this.bindings ? this.bindings[category](implementation) : implementation;
+        if (this.bindings && !this.validators[category](port, key)) throw new TypeError('invalid registration');
         validated = true;
-        stage.context.register(category, key, implementation);
+        stage.context.register(category, key, port);
       } catch (error) {
         // Invalidate before inspecting an arbitrary thrown value or giving control back.
         open = false;

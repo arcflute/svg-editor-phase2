@@ -1,3 +1,6 @@
+import { isPromise } from 'node:util/types';
+import { Shape } from '../domain/Shape.js';
+import { InputError } from '../application/InputError.js';
 import { TreeDecorators } from '../application/TreeDecorators.js';
 import type { TreeDecorator } from '../application/TreeDecorator.js';
 import type { DocumentStateObserver } from '../application/DocumentStateObserver.js';
@@ -15,7 +18,7 @@ import type { ShapeProvider } from '../domain/ShapeProvider.js';
 import { ShapeFactory } from '../domain/ShapeFactory.js';
 import { FileDocumentStore } from '../infrastructure/FileDocumentStore.js';
 import { XmlSvgCodec } from '../infrastructure/XmlSvgCodec.js';
-import { PluginHost, type Validators } from '../host/PluginHost.js';
+import { PluginHost, type Bindings, type Validators } from '../host/PluginHost.js';
 import { PluginRegistry } from '../registry/PluginRegistry.js';
 import type { Category } from '../registry/Registration.js';
 import { assembleCodePlugins, type CodePlugin } from './assembleCodePlugins.js';
@@ -58,6 +61,40 @@ const validators: Validators<Extensions> = {
   },
 };
 
+// Shape results join a tree with private links. Reject foreign objects before touching the index.
+function checkedShape(result: unknown, id: string): Shape {
+  if (isPromise(result)) {
+    void Promise.prototype.then.call(result, () => undefined, () => undefined);
+    throw new InputError('shape provider must be synchronous');
+  }
+  if (!(result instanceof Shape) || result.id !== id) throw new InputError('invalid shape provider result');
+  return result;
+}
+
+// Copy registration metadata only. Bind callbacks to the original instance so private fields
+// and shared decorator/observer state keep their identity even across both loading modes.
+const ports: Bindings<Extensions> = {
+  commands(p) {
+    return Object.freeze({ name: p.name, syntax: p.syntax, description: p.description,
+      requiresDocument: p.requiresDocument ?? false, parse: p.parse.bind(p) });
+  },
+  shapes(p) {
+    const create = p.create.bind(p);
+    const read = p.readElement?.bind(p);
+    const provider: ShapeProvider = {
+      type: p.type, parameters: Object.freeze(p.parameters.map(param => Object.freeze({ ...param }))),
+      ...(p.displayKind === undefined ? {} : { displayKind: p.displayKind }),
+      ...(p.dataKind === undefined ? {} : { dataKind: p.dataKind }),
+      create: (id, attributes, children) => checkedShape(create(id, attributes, children), id),
+      ...(read && { readElement: context => checkedShape(read(context), context.id) }),
+    };
+    return Object.freeze(provider);
+  },
+  attributes: p => Object.freeze({ handles: p.handles.bind(p), apply: p.apply.bind(p) }),
+  decorators: p => Object.freeze({ decorate: p.decorate.bind(p),
+    ...(p.onDocumentState && { onDocumentState: p.onDocumentState.bind(p) }) }),
+};
+
 function project(node: TreeNodeView): CommandNodeInfo {
   return Object.freeze({ id: node.shape.id, kind: ShapeKinds.kindOf(node.shape), displayKind: node.shape.type,
     container: node.container, children: Object.freeze(node.children.map(project)) });
@@ -77,7 +114,7 @@ export async function createEditor(input: { code: readonly CodePlugin<Extensions
   for (const command of boundCommands(() => bindings)) defaults.context.register('commands', command.name, command);
   registerDefaultShapes((name, provider) => defaults.context.register('shapes', name, provider));
   defaults.commit();
-  const host = new PluginHost(registry, validators);
+  const host = new PluginHost(registry, validators, ports);
   const diagnostics = 'code' in input
     ? assembleCodePlugins(host, input.code)
     : await assembleConfiguredPlugins(host, input.config);

@@ -1,3 +1,4 @@
+import type { Shape } from '../../src/domain/Shape.js';
 import { expect, it } from 'vitest';
 import { createEditor, type Extensions } from '../../src/bootstrap/editor.js';
 import type { CodePlugin } from '../../src/bootstrap/assembleCodePlugins.js';
@@ -85,4 +86,67 @@ it('uses the same decorator instance for events and tree output, isolating faile
   run('create g layer');
   expect(run('tree layer')).toEqual(['g#layer A 2']);
   expect(messages).toEqual(Array(2).fill('error: document state observer failed'));
+});
+
+it('keeps the registered command name and bound implementation stable after activation', async () => {
+  const { diagnostics, dispatcher } = await createEditor({ code: [{
+    manifest: { name: 'renamed', contributes: { commands: ['answer'] } },
+    plugin: { activate(ctx) {
+      const provider = { name: 'answer', syntax: 'answer', description: 'answer a query',
+        value: '42', parse() { return { execute: () => [this.value] }; } };
+      ctx.register('commands', 'answer', provider);
+      provider.name = 'help';
+      provider.parse = () => { throw new Error('changed'); };
+    } },
+  }] });
+  expect(diagnostics).toEqual([]);
+  expect(dispatcher.execute(new Tokenizer().tokenize('answer'))).toEqual(['42']);
+  expect(dispatcher.names()).toContain('help');
+});
+
+it.each(['create', 'readElement'])('refuses an asynchronous shape %s and preserves redo', async hook => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const dir = mkdtempSync(join(tmpdir(), 'shape-'));
+  // Simulate an untyped JavaScript plugin violating the synchronous ShapeProvider API.
+  const bad = (() => Object.defineProperty(Promise.reject(Error('late')), 'then', { value: undefined })) as unknown as () => Shape;
+  const { dispatcher } = await createEditor({ code: [{
+    manifest: { name: 'broken', contributes: { shapes: ['broken'] } },
+    plugin: { activate(ctx) {
+      ctx.register('shapes', 'broken', { type: 'broken', parameters: [], create: bad, readElement: bad });
+    } },
+  }] });
+  const run = (line: string) => dispatcher.execute(new Tokenizer().tokenize(line));
+  try {
+    const input = join(dir, 'bad.svg');
+    writeFileSync(input, '<svg><broken id="b"/></svg>');
+    run('init');
+    run('create g before');
+    run('create g after');
+    run('undo');
+    const tree = run('tree');
+    expect(() => run(hook === 'create' ? 'create broken b' : `read "${input}"`))
+      .toThrow('shape provider must be synchronous');
+    await new Promise<void>(resolve => setImmediate(resolve));
+    expect(run('tree')).toEqual(tree);
+    run('redo');
+    expect(run('tree').join('\n')).toContain('g#after');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it('rejects a provider returning a different ID without inserting a partial subtree', async () => {
+  const { Group } = await import('../../src/domain/Group.js');
+  const { dispatcher } = await createEditor({ code: [{
+    manifest: { name: 'alias', contributes: { shapes: ['alias'] } },
+    plugin: { activate(ctx) {
+      ctx.register('shapes', 'alias', { type: 'alias', parameters: [], create: () => new Group('other') });
+    } },
+  }] });
+  const run = (line: string) => dispatcher.execute(new Tokenizer().tokenize(line));
+  run('init');
+  expect(() => run('create alias requested')).toThrow('invalid shape provider result');
+  expect(run('tree')).toEqual(['svg (800x600)']);
 });
