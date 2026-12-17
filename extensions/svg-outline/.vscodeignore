@@ -1,0 +1,10 @@
+**/*
+!package.json
+!README.md
+!dist/*.js
+!tests/fixtures/**
+!node_modules/saxes/package.json
+!node_modules/saxes/saxes.js
+!node_modules/xmlchars/package.json
+!node_modules/xmlchars/LICENSE
+!node_modules/xmlchars/**/*.js

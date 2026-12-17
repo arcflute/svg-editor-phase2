@@ -1,0 +1,69 @@
+@startuml
+!pragma layout smetana
+' Baseline: git rev-parse "refs/tags/final^{commit}"
+' 9a797701ca09756ccd634caa7d82cc9ce0ca34cd
+' Group src/**/*.ts relative imports by source and destination directory.
+' Collapse duplicates. A solid edge takes precedence over a type-only edge.
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam defaultFontColor #19354D
+skinparam defaultFontSize 14
+skinparam titleFontSize 19
+skinparam arrowColor #45647A
+skinparam arrowFontColor #355269
+skinparam arrowFontSize 13
+skinparam componentBorderColor #52718A
+skinparam legendBackgroundColor #F7F9FB
+skinparam legendBorderColor #CAD7E0
+skinparam nodesep 50
+skinparam ranksep 55
+skinparam roundcorner 12
+
+title SVG CLI · 重构前的模块依赖
+caption Phase 1  /  final  /  9a797701
+
+component Boot #E6EDFF [
+  **src/bootstrap  ·  启动装配**
+  main.ts 构造并注入依赖
+  创建并共享同一个 ShapeFactory
+]
+component CLI #F2F6FA [
+  **src/cli  ·  终端输入输出**
+  CliShell 读取命令行并输出结果
+  Tokenizer 分词
+]
+component Infra #F2F6FA [
+  **src/infrastructure  ·  外部适配**
+  FileDocumentStore 读写文件
+  XmlSvgCodec 用 saxes 解析 XML
+]
+component App #FFF4DA [
+  **src/application  ·  应用服务**
+  CommandDispatcher 固定分派 19 条命令
+  EditorSession 与 HistoryManager 管理编辑及历史
+  TextPresenter 格式化树与属性
+  ----
+  端口  DocumentStore、SvgCodec
+]
+component Domain #E1F5EE [
+  **src/domain  ·  领域模型**
+  ShapeFactory 内置 6 种图形定义
+  SvgDocument 与 TreeNode 维护有序树
+  Shape.set 处理样式并分派图形专有属性
+]
+
+Boot --> CLI
+Boot --> App
+Boot --> Infra
+Boot --> Domain : ShapeFactory
+CLI ..> App : CommandDispatcher\nCommandToken
+Infra --> App : 实现两个端口\n使用 InputError
+App --> Domain : 操作文档与快照
+Infra --> Domain : 构建文档与图形
+
+legend bottom
+  箭头指向被导入的模块。实线含运行时导入，虚线仅含类型导入。
+  CliShell 通过构造函数接收分派器，运行时调用其 execute 方法。
+endlegend
+@enduml

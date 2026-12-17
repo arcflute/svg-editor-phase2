@@ -1,6 +1,6 @@
 # B · VS Code 扩展与指标工具交接
 
-**当前进度**　[B01 #21](https://github.com/arcflute/svg-editor-phase2/pull/21)、[B02 #22](https://github.com/arcflute/svg-editor-phase2/pull/22) 和 [B03 #23](https://github.com/arcflute/svg-editor-phase2/pull/23) 已提交。B04 编辑刷新与残缺 XML 恢复已通过 31 项自动化测试和扩展开发宿主人工验证。[B04 #24](https://github.com/arcflute/svg-editor-phase2/pull/24) 已提交。下一步为 B05 扩展安装示例、模式与复用分析、截图及架构图。
+**当前进度**　B01 至 B04 已提交，依次为 [#21](https://github.com/arcflute/svg-editor-phase2/pull/21)、[#22](https://github.com/arcflute/svg-editor-phase2/pull/22)、[#23](https://github.com/arcflute/svg-editor-phase2/pull/23) 和 [#24](https://github.com/arcflute/svg-editor-phase2/pull/24)。[B05 #31](https://github.com/arcflute/svg-editor-phase2/pull/31) 已提交，含本地安装验证、A.3 演示与重构前架构图。下一步 B06 统计 Git 历史文件清单和分类行数。
 
 ## B01 · SVG 文件标记及过滤
 
@@ -177,3 +177,31 @@ code --new-window --extensionDevelopmentPath="$($PWD.Path)" .\tests\fixtures
 ### 集成与限制
 
 B04 依赖 [#23](https://github.com/arcflute/svg-editor-phase2/pull/23)。按 #21、#22、#23 的顺序合入 `develop`，每次先把下一条 PR 的目标改为 `develop` 并复核差异，再删除对应父分支。合并 #23 后同样处理 B04。组长无需修改扩展入口或 CLI。当前按请求解析完整文本，超大文档的刷新耗时尚未测量。
+
+## B05 · 扩展安装、A.3 演示与重构前架构图
+
+| 项目 | 记录 |
+| --- | --- |
+| 成员与分支 | cyy251（B），`p2/B/05-svg-docs`，暂以 `p2/B/04-svg-refresh` 为目标，最终合入 `develop` |
+| 父分支基线 | `dc58783cb0e0e4e278e2e062c2713303035f4f19`，含 B04 的 PR 记录 |
+| 实现提交 | `0641fddbf0362c06b50ebc927c01bcbf9c580703`，共 9 个文件 |
+| 上一条 PR | [B04 #24](https://github.com/arcflute/svg-editor-phase2/pull/24)，北京时间 2026-12-16 11:56:12 创建 |
+| 最早新建时间 | 2026-12-16 12:16:12（北京时间） |
+| 本次 PR | [#31](https://github.com/arcflute/svg-editor-phase2/pull/31) · 2026-12-16 20:08:09（北京时间），GitHub 创建时间为 `2026-12-16T12:08:09Z` |
+| 首次核对 | `p2/B/05-svg-docs` → `p2/B/04-svg-refresh`，分支头为 `51a16405f7c8c6afa68c773769df418552bb06ac`。创建时 2 个提交、10 个变更文件，包含本交接文档。PR 为 Open，无冲突，GitHub 检查数为 0 |
+| 下次最早新建 PR | 2026-12-16 20:28:09（北京时间），创建前核对本人在两个项目仓库的最新记录 |
+
+### 内容与集成
+
+- [扩展 README](../../../extensions/svg-outline/README.md) 给出源码启动、断点调试、VSIX 打包和安装步骤。扩展目录的 `.vscode/launch.json` 提供 F5 启动配置，`.vscodeignore` 限定包内容，`package.json` 补充仓库地址。继续使用 B01 至 B04 的样例和原有两个提供器，无新增运行依赖或 CLI 改动。
+- [A.3 设计说明](extension.md) 记录了宿主与扩展的调用方向、Decorator 和 Adapter 的区别，以及旧解码器、模型和遍历的复用边界。附成员提供的 [Explorer 标记](images/explorer.png) 和 [大纲定位](images/navigation.png) 两张原图，异常输入证据见 B04。
+- [重构前 PlantUML](phase1-architecture.puml) 和 [渲染图](phase1-architecture.png) 来自 `final^{commit}` 的 58 个 TypeScript 文件。将 40 条跨目录导入按方向合并，得到 5 个模块和 8 条依赖。已用 PlantUML 1.2025.4 渲染并检查。
+- 请组长在 `doc/README.md` 的第一部分及重构前架构小节分别链接 `p2/B/extension.md` 和 `p2/B/phase1-architecture.puml`。无需修改函数。合并时遵循 #21 → #22 → #23 → #24 → B05 的顺序，父 PR 合入后先将后续 PR 改指 `develop` 并复核差异，再删除父分支。
+
+### 验证与限制
+
+在 `extensions/svg-outline` 运行 `npm.cmd ci` 和 `npm.cmd run check`，按扩展 README 的命令启动、打包和安装。验收时，在文本编辑器内打开 `tests/fixtures/navigation.svg`，展开原生大纲并点击 `rect#start`。
+
+- 独立解压验证中，Node.js 24.21.0 和 npm 11.19.0 离线复装后 `npm.cmd run check` 通过。Node.js 22.15.0 直接调用项目 TypeScript 和 Vitest（线程池）复验，类型检查、31 项测试、带源码映射的编译均通过。
+- 用 `@vscode/vsce@4.1.1` 生成 VSIX，在独立用户数据和扩展目录通过 VS Code 1.151.0 的 `--install-extension` 安装，`--list-extensions --show-versions` 显示 `cyy251.svg-outline@1.0.0`。以模拟宿主加载已安装的编译入口，验证两个提供器的注册、文件过滤、定位、恢复和释放。VSIX 供本地验收，未发布，也不提交二进制包。
+- AI 建议将界面效果和包内依赖分开核对。普通窗口打开同一 SVG 时未找到符号。成员在开发宿主点击 `rect#start` 后，状态栏显示第 3 行第 6 列，恰为标签名起点。截图来自开发宿主。未单独验证 VSIX 安装后的图形界面或 F5 断点命中。
