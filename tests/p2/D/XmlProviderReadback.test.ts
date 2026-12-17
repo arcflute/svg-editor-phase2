@@ -26,13 +26,29 @@ it('dispatches a marked element to its provider readElement with raw attributes 
   expect(result.document.require('b1').type).toBe('badge');
 });
 
-it('falls back to the ordinary element provider and warns for an unclaimed data-kind', () => {
+it('rejects an unclaimed container marker by default', () => {
   const codec = new XmlSvgCodec(new ShapeFactory());
+  expect(() => codec.decode(wrap('<g id="g1" data-kind="widget"/>'))).toThrow(/^unsupported data-kind: widget$/);
+});
+
+it('falls back and warns only for an explicitly allowed legacy pair', () => {
+  const codec = new XmlSvgCodec(new ShapeFactory(), (element, kind) => element === 'g' && kind === 'widget');
   const result = codec.decode(wrap('<g id="g1" data-kind="widget"><rect id="r1" x="0" y="0" width="1" height="2"/></g>'));
   expect(result.document.require('g1')).toBeInstanceOf(Group);
   expect(result.document.require('g1').children.map(child => child.id)).toEqual(['r1']);
   expect(result.warnings).toEqual(['warning: imported widget g1 as ordinary g']);
+  expect(() => codec.decode(wrap('<g id="other" data-kind="box"/>'))).toThrow('unsupported data-kind: box');
   expect(() => codec.decode(wrap('<g id="blank" data-kind=" "/>'))).toThrow('unsupported data-kind');
+});
+
+it('does not let a permissive compatibility rule downgrade leaves or emit multi-line warnings', () => {
+  const codec = new XmlSvgCodec(new ShapeFactory(), () => true);
+  expect(() => codec.decode(wrap('<rect id="r" x="1" y="2" width="3" height="4" data-kind="box"/>')))
+    .toThrow('unsupported data-kind: box');
+  expect(() => codec.decode(wrap('<g id="g" data-kind="box&#10;other"/>'))).toThrow('unsupported data-kind');
+  const result = codec.decode(wrap('<g id="x&#10;y" data-kind="widget"/>'));
+  expect(result.document.require('x\ny')).toBeInstanceOf(Group);
+  expect(result.warnings).toEqual(['warning: imported widget x y as ordinary g']);
 });
 
 it('does not fall back when a claimed provider readElement fails', () => {
@@ -44,7 +60,7 @@ it('does not fall back when a claimed provider readElement fails', () => {
     create: (id: string): Shape => new Group(id),
     readElement: () => { throw new Error('damaged composite'); },
   };
-  const codec = new XmlSvgCodec(new ShapeFactory([...defaultShapeProviders(), provider]));
+  const codec = new XmlSvgCodec(new ShapeFactory([...defaultShapeProviders(), provider]), () => true);
   expect(() => codec.decode(wrap('<g id="x" data-kind="strict"/>'))).toThrow('damaged composite');
 });
 

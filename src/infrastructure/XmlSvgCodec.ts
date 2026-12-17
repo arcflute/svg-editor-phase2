@@ -1,4 +1,5 @@
 import { SaxesParser } from 'saxes';
+import { isLegacySvgContainer } from './legacySvg.js';
 import { ShapeFactory } from '../domain/ShapeFactory.js';
 import { SvgDocument } from '../domain/SvgDocument.js';
 import { DomainError } from '../domain/DomainError.js';
@@ -15,9 +16,16 @@ interface ProviderSelection {
   readonly downgrade: string | undefined;
 }
 
+function validMarker(value: string): boolean {
+  return value.trim().length > 0 && !/[\r\n\u0085\u2028\u2029]/u.test(value);
+}
+
 export class XmlSvgCodec implements SvgCodec {
   private static readonly namespace = 'http://www.w3.org/2000/svg';
-  public constructor(private readonly factory: ShapeFactory) {}
+  public constructor(
+    private readonly factory: ShapeFactory,
+    private readonly allowLegacyContainer: (elementName: string, dataKind: string) => boolean = isLegacySvgContainer,
+  ) {}
 
   public decode(xml: string): Readonly<{ document: SvgDocument; warnings: readonly string[] }> {
     const root = this.parse(xml);
@@ -77,8 +85,13 @@ export class XmlSvgCodec implements SvgCodec {
         shape = this.readGeneric(selection.provider, node, id, rawAttributes, children);
       }
       if (selection.downgrade !== undefined) {
-        if (!shape.isContainer) throw new InputError(`unsupported data-kind: ${selection.downgrade}`);
-        warnings.push(`warning: imported ${selection.downgrade} ${id} as ordinary ${node.name}`);
+        // Preserve Phase 1 validation order. Never discard an unrecognized marker on save.
+        if (!shape.isContainer || !validMarker(selection.downgrade) ||
+            this.allowLegacyContainer(node.name, selection.downgrade) !== true) {
+          throw new InputError(`unsupported data-kind: ${selection.downgrade}`);
+        }
+        const warningId = id.replace(/[\r\n\u0085\u2028\u2029]/gu, ' ');
+        warnings.push(`warning: imported ${selection.downgrade} ${warningId} as ordinary ${node.name}`);
       }
       return shape;
     };
@@ -87,21 +100,15 @@ export class XmlSvgCodec implements SvgCodec {
   }
 
   private selectProvider(elementName: string, dataKind: string | undefined): ProviderSelection {
-    if (dataKind !== undefined) {
-      if (dataKind.trim().length === 0) throw new InputError(`unsupported data-kind: ${dataKind}`);
+    if (dataKind !== undefined && validMarker(dataKind)) {
       const specialized = this.factory.xmlProvider(elementName, dataKind);
       if (specialized !== undefined) return { provider: specialized, downgrade: undefined };
-      const plain = this.factory.xmlProvider(elementName);
-      if (plain === undefined) {
-        throw new DomainError('UNKNOWN_SHAPE_TYPE', `unknown shape type: ${elementName} (is the plugin loaded?)`);
-      }
-      return { provider: plain, downgrade: dataKind };
     }
     const provider = this.factory.xmlProvider(elementName);
     if (provider === undefined) {
       throw new DomainError('UNKNOWN_SHAPE_TYPE', `unknown shape type: ${elementName} (is the plugin loaded?)`);
     }
-    return { provider, downgrade: undefined };
+    return { provider, downgrade: dataKind };
   }
 
   private readGeneric(provider: ShapeProvider, node: XmlElement, id: string,
