@@ -2,6 +2,18 @@
 
 **当前状态**　A01-R1 已完成四项修订和本地复验。组长已反馈 CLI 验收通过，待 ChatGPT 最终审核。详见文末 A01-R1 记录。
 
+## A 接管后的 E01 同步边界修复（2026-12-17，本地待复核）
+
+此条独立于 A01 历史记录。修复从 E01 的已提交版本分出，只补记 A 的实测，保留 E 的提交与交接。尚未向 GitHub 写入，组长本人验收和 ChatGPT 独立复核均待确认。
+
+- 来源为 [#3](https://github.com/arcflute/svg-editor-phase2/pull/3) 的 `p2/E/01-attribute-handler`，原 head 为 `e588a5ae017b112eef0dc7446a06aceb3478fd91`。A 的本地分支为 `p2/A/fix-e01-sync`，实现与测试提交为 `3d04dc386df25af69c6ad94e5836782afa406d4d`。本分支不引入其他角色后续提交。
+- 集成对照点为 [#20](https://github.com/arcflute/svg-editor-phase2/pull/20) 已于北京时间 2026-12-15 23:36:27 合入的 `704d519f6c2793fc790ad96afd1468b1f9528796`。双亲依次为 `2f0c12f739fc3faa7a0a65bafd0d444b6073459d` 和 `9e545b02e00fa4e3e26d5e8e1b56f06040f89679`，tree 为 `3c4c67187208f4aeb59fa094cfcbeb0209ee3cc9`，与 R1 一致。组长先前反馈 A06-R1 严格测试 15/15，ChatGPT 先前独立复审核对 Node 22.15.0 和 22.24.0 全量各 471/471。这些结果仅对应 A06。
+- 缺陷与取舍。旧版只看对象的 `then`，遮蔽该属性后，原生 Promise 可通过 `apply` 并提交候选。参考 A03-R1 宿主及 C 的命令分派，在 `src/application/AttributeHandlers.ts` 的两个调用点共用的检查中先用 `node:util/types` 的 `isPromise`，用原型方法观察成功与失败并丢弃两个结果，避免再次读取兑现值。对象或函数形式的其他 thenable 只判断并拒绝，不调用其 `then`。不依赖宿主，不改事务或回退规则。处理器自身脱离返回值的异步副作用、恶意篡改原生 Promise 构造器或代理封装不在此保证内。
+- Codex 在 macOS arm64、Node 22.24.0、npm 10.9.9 上实测。原 #3 自带 22 文件 404/404。新增 `tests/p2/A/AttributeHandlerSync.test.ts` 先在原实现运行，9 项中 6 项失败。构建产物的严格子进程原版 4/10，遮蔽的成功和失败均误提交为蓝色、undo 2、redo 0。遮蔽拒绝时 `handles` 与 `apply` 子进程都退出 1。
+- 修复后执行 `npm run typecheck`、`NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/p2/A/AttributeHandlerSync.test.ts --reporter=verbose`、`NODE_OPTIONS=--unhandled-rejections=strict npm test`、`npm run build` 均退出 0，分别为 9/9 和 23 文件 413/413。构建后严格子进程 10/10，全部退出 0、stderr 为空。同步成功为蓝色、2、0。异步报 `attribute handlers must be synchronous` 并保持红色、1、1，下一事件循环端口关闭，redo 和后续编辑可用，兑现值二次读取及自定义 then 调用均为 0。
+- 另在独立本地候选上验证。首批 13 项不含 E，tree 为 `d183b85ae253d31a3251a6f7cfbcee7b247ed6bc`。在该候选上试合上述修复实现、#4、#6、#7，逐步严格执行 A 新测试和 E 测试，依次为 20/20、24/24、36/36、51/51。组合全量 37 文件 551/551，类型检查、构建、10 个严格子进程及与 final 的三组 CLI 字节对照均通过。未触及 #8、#9。
+- 后续由组长决定是否以专门修复 PR 先更新 #3 来源分支，复审新 head 后再处理 #3。不得先把旧缺陷并入 develop。无远端修复 PR 或正式修复合并时间可填。
+
 ## A01 初次提交时的记录
 
 **当前状态**　A01 已提交 [PR #1](https://github.com/arcflute/svg-editor-phase2/pull/1)，本地回归和两轮自审完成，待组长人工复现与独立审核。下一步由组长决定是否合入，合入后核验并公布统一起点。尚未开始 A02。
