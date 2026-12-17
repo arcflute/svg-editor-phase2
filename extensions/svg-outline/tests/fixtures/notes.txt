@@ -1,0 +1,1 @@
+此文本文件用于对照。资源管理器应只在 example.svg 和 folder.svg 内的 child.SVG 旁显示 []。
