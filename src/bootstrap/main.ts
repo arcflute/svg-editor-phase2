@@ -1,14 +1,16 @@
-import { stdin, stdout, stderr } from 'node:process';
+import { argv, stdin, stdout, stderr } from 'node:process';
 import { CliShell } from '../cli/CliShell.js';
-import { ShapeFactory } from '../domain/ShapeFactory.js';
-import { CommandDispatcher } from '../application/CommandDispatcher.js';
-import { EditorSession } from '../application/EditorSession.js';
-import { FileDocumentStore } from '../infrastructure/FileDocumentStore.js';
-import { XmlSvgCodec } from '../infrastructure/XmlSvgCodec.js';
+import { createEditor } from './editor.js';
+import { readPluginConfig } from './readPluginConfig.js';
 
-const factory = new ShapeFactory();
-const dispatcher = new CommandDispatcher(new EditorSession(factory, new FileDocumentStore(), new XmlSvgCodec(factory)), factory);
-const shell = new CliShell(stdin, stdout, stderr, dispatcher, Boolean(stdin.isTTY && stdout.isTTY));
+const args = argv.slice(2);
+const editor = args.length === 0
+  ? await createEditor({ code: (await import('./codePlugins.js')).plugins })
+  : await createEditor({ config: args.length === 2 && args[0] === '--config'
+    ? readPluginConfig(args[1])
+    : { kind: 'invalid', plugins: [], diagnostic: 'error: invalid plugin config' } });
+for (const message of editor.diagnostics) stderr.write(message + '\n');
+const shell = new CliShell(stdin, stdout, stderr, editor.dispatcher, Boolean(stdin.isTTY && stdout.isTTY));
 
 try {
   await shell.run();

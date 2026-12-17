@@ -23,13 +23,23 @@ import type { CommandProvider } from './CommandProvider.js';
 import type { EditorSession } from './EditorSession.js';
 import type { ShapeFactory } from '../domain/ShapeFactory.js';
 
-function builtinSpecs(factory: ShapeFactory): readonly BuiltinCommandSpec[] {
+export interface CommandBindings {
+  readonly session: EditorSession;
+  readonly factory: ShapeFactory;
+}
+
+/** Reserve built-in names before any plugin activates. Resolve the final session only at parse time. */
+export function boundCommands(bind: () => CommandBindings): readonly CommandProvider[] {
+  return Object.freeze(builtinSpecs(bind).map(spec => new BuiltinCommandProvider(spec, () => bind().session)));
+}
+
+function builtinSpecs(bind: () => CommandBindings): readonly BuiltinCommandSpec[] {
   return [
     { name: 'init', syntax: InitCommand.syntax, description: 'create an empty canvas', requiresDocument: false, parse: args => InitCommand.parse(args) },
     { name: 'read', syntax: ReadCommand.syntax, description: 'read SVG', requiresDocument: false, parse: args => ReadCommand.parse(args) },
     { name: 'save', syntax: SaveCommand.syntax, description: 'save SVG', requiresDocument: true, parse: args => SaveCommand.parse(args) },
     { name: 'canvas', syntax: CanvasCommand.syntax, description: 'query or resize canvas', requiresDocument: true, parse: args => CanvasCommand.parse(args) },
-    { name: 'create', syntax: CreateCommand.syntax, description: 'create a shape', requiresDocument: true, parse: args => CreateCommand.parse(args, factory) },
+    { name: 'create', syntax: CreateCommand.syntax, description: 'create a shape', requiresDocument: true, parse: args => CreateCommand.parse(args, bind().factory) },
     { name: 'delete', syntax: DeleteCommand.syntax, description: 'delete a subtree', requiresDocument: true, parse: args => DeleteCommand.parse(args) },
     { name: 'move', syntax: MoveCommand.syntax, description: 'translate a shape', requiresDocument: true, parse: args => MoveCommand.parse(args) },
     { name: 'scale', syntax: ScaleCommand.syntax, description: 'scale geometry', requiresDocument: true, parse: args => ScaleCommand.parse(args) },
@@ -49,7 +59,7 @@ function builtinSpecs(factory: ShapeFactory): readonly BuiltinCommandSpec[] {
 
 /** Creates the 19 built-in Phase 1 command providers in the established help order. */
 export function defaultCommandProviders(session: EditorSession, factory: ShapeFactory): readonly CommandProvider[] {
-  return Object.freeze(builtinSpecs(factory).map(spec => new BuiltinCommandProvider(spec, session)));
+  return boundCommands(() => ({ session, factory }));
 }
 
 /** Registers the 19 built-in command providers through a caller-supplied callback. */

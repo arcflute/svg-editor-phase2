@@ -22,18 +22,18 @@ export class BuiltinCommandProvider implements CommandProvider {
   public readonly description: string;
   public readonly requiresDocument: boolean;
   readonly #parse: BuiltinCommandParser;
-  readonly #session: EditorSession;
+  readonly #session: () => EditorSession;
 
-  public constructor(spec: BuiltinCommandSpec, session: EditorSession) {
+  public constructor(spec: BuiltinCommandSpec, session: EditorSession | (() => EditorSession)) {
     this.name = spec.name;
     this.syntax = spec.syntax;
     this.description = spec.description;
     this.requiresDocument = spec.requiresDocument === true;
     this.#parse = spec.parse;
-    this.#session = session;
+    this.#session = typeof session === 'function' ? session : () => session;
   }
 
   public parse(args: readonly CommandToken[], context: CommandParseContext): CommandExecutable {
-    return new SessionCommandAdapter(this.#parse(args, context), this.#session);
+    return new SessionCommandAdapter(this.#parse(args, context), this.#session());
   }
 }
