@@ -1,24 +1,81 @@
 @startuml
-left to right direction
+!pragma layout smetana
+' Source snapshot ea0c777f7937c04c58118a3af62004dcffaf496b
+title SVG Phase 2   |   Assembly and runtime dependencies   |   ea0c777
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
 skinparam componentStyle rectangle
-[main] --> [CLI shell]
-[main] --> [createEditor]
-[CLI shell] --> [CommandDispatcher]
-[createEditor] --> [Code assembly]
-[createEditor] --> [Config loader]
-[Code assembly] --> [PluginHost]
-[Config loader] --> [PluginHost]
-[PluginHost] --> [PluginRegistry] : begin / commit / discard
-[createEditor] --> [CommandDispatcher]
-[createEditor] --> [EditorSession]
-[CommandDispatcher] --> [CommandProvider]
-[EditorSession] --> [ShapeFactory]
-[ShapeFactory] --> [ShapeProvider]
-[EditorSession] --> [DocumentStateObserver]
-[SetCommand] --> [AttributeHandler]
-[TreeCommand] --> [TreeDecorator]
-[XmlSvgCodec] --> [ShapeFactory]
-[dir] --> [DirectoryPort]
-[NodeDirectoryAdapter] ..|> [DirectoryPort]
-[NodeDirectoryAdapter] --> [node:fs]
+skinparam defaultFontColor #19354D
+skinparam arrowColor #45647A
+skinparam componentBorderColor #52718A
+package "Bootstrap" #EAF3FF {
+  [main] as Main
+  [createEditor] as Editor
+  [codePlugins\nassembleCodePlugins] as StaticEntry
+  [readPluginConfig\nresolvePlugin\nassembleConfiguredPlugins] as Loader
+}
+package "Shared activation" #E6F6EF {
+  [PluginHost\nContributionManifest] as Host
+  [PluginRegistry\nRegistrationStage] as Registry
+}
+package "CLI and application" #F5F8FA {
+  [CliShell] as Shell
+  [CommandDispatcher] as Dispatch
+  [CommandProvider\nCommandExecutable] as Cmd
+  [EditorSession\nhistory and save baseline] as Session
+  [AttributeHandlers\nAttributeHandler] as Attr
+  [TreeDecorators\nTreeDecorator] as Tree
+  [DocumentStateObserver] as Observer
+}
+package "Domain" #F5F8FA {
+  [ShapeFactory\nShapeProvider] as Shapes
+  [SvgDocument\nShape] as Model
+}
+package "Infrastructure" #F6F2FA {
+  [FileDocumentStore\nXmlSvgCodec] as IO
+}
+package "Optional packages" #FFF3DB {
+  [stats and dir] as Commands
+  [DirectoryPort] as Port
+  [NodeDirectoryAdapter] as Adapter
+  [box] as Box
+  [box-type and modified-star] as Labels
+}
+Main --> Editor
+Main --> Shell
+Main --> StaticEntry : --code
+Main --> Loader : --config
+Editor --> StaticEntry
+Editor --> Loader
+StaticEntry --> Host
+Loader --> Host
+Host --> Registry : stage / commit / discard
+Editor --> Registry : defaults and validation
+Editor --> IO
+Editor --> Dispatch
+Editor --> Session
+Shell --> Dispatch
+Dispatch --> Cmd
+Dispatch --> Session
+Cmd --> Attr : SetCommand
+Cmd --> Tree : TreeCommand
+Session --> Observer
+Session --> Model
+Session --> Shapes
+IO --> Shapes
+Shapes --> Model
+Commands ..> Cmd
+Commands --> Port
+Adapter ..|> Port
+Adapter --> [node:fs]
+Box ..> Shapes
+Box --> Model
+Box ..> Attr
+Labels ..> Tree
+Labels ..> Observer
+legend bottom
+  Solid arrows show construction or calls. Dotted arrows show port contracts.
+  Both entry paths supply instances to the same host. Only bootstrap selects packages.
+  SVG Outline runs in a separate VS Code extension host.
+endlegend
 @enduml

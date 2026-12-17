@@ -2,11 +2,12 @@
 
 ## 从空目录构建
 
-使用 Node.js 22.15 至 22.x 与 npm 10 以上版本。在仓库根目录运行以下命令，先生成各包的 JavaScript 和声明，再编译组合根。各个插件均有自己的锁文件。
+使用 Node.js 22.15 至 22.x、npm 10+、Python 3.9+ 和 Git。在干净检出根目录运行 `sh tools/verify.sh`。脚本按下列顺序执行，开启未处理拒绝严格检查，无需预先生成 dist。各包保留独立锁文件。box 编译时引用共享领域源码，运行时与 CLI 使用同一份编译后的 Shape，避免私有字段和实例身份不相容。
 
 ```sh
 (
   set -e
+  export NODE_OPTIONS=--unhandled-rejections=strict
   npm ci
   for p in stats dir box box-type modified-star
   do
@@ -15,10 +16,14 @@
     npm --prefix "plugins/$p" test
   done
   npm run typecheck
-  npm run build
   npm test
+  npm run build
   node --test tools/replay/compare.test.mjs
   python3 tools/replay/verify-integration.py .
+  python3 tools/replay/verify-modes.py
+  node node_modules/vitest/vitest.mjs run --root tools/metrics
+  npm --prefix extensions/svg-outline ci
+  npm --prefix extensions/svg-outline run check
 )
 ```
 
@@ -30,16 +35,38 @@
 
 配置根为带 `plugins` 数组的对象。每项用 `module` 指定包名或相对于配置目录的路径。显式 `enabled: false` 跳过加载。`options` 按原值传入，不将 false、0、空字符串或 null 当成缺省。配置语法或结构错误会取消全部可选项并输出一条诊断。仅加载可信插件，激活回滚只撤销注册记录。
 
+## 装配与错误恢复
+
+[组合根](../src/bootstrap/editor.ts)先登记默认能力。方式 A 在代码表配对实例与包清单，编译后启动，静态导入可能先于 enabled 判断求值。方式 B 在 [readPluginConfig](../src/bootstrap/readPluginConfig.ts) 校验整张表，过滤禁用项，再由[加载器](../src/bootstrap/assembleConfiguredPlugins.ts)逐项串行处理。示例可存为仓库根目录的临时 JSON 文件。
+
+```json
+{"plugins":[{"module":"./plugins/stats"},{"module":"./plugins/box","options":{}},{"module":"./plugins/dir","enabled":false}]}
+```
+
+- `module` 非空，`enabled` 缺省为 true。相对路径从配置目录起算。裸包或子路径从该处按 Node import 条件解析，遵守 exports。目录包优先使用 exports 自引用，否则 main 须指向包内文件。显式文件使用所属包的清单。真实 CLI 只在读取配置时接收文件路径。
+- 每项的默认导出须为插件实例。两个入口都调用 `host.activate(name, plugin, contributes, options)`，保留实例接收者与 options 引用。模块可异步求值，activate 必须同步。用静态命名空间包装隔开具名 then 与动态导入兑现。模块缓存不去重配置项。未决的顶层 await 仍会阻塞后续加载。
+- 可选项失败时每次只向 stderr 输出一行。顶层目标不存在用 `error: plugin not found: <module>`，无默认导出用 `error: plugin has no default export: <module>`。存在但依赖缺失、求值失败或导出实例无效用项目约定的 `error: plugin failed to load: <module>`。
+- 同类重名用 `error: duplicate registration: <category>/<name>`，声明不符用 `error: plugin manifest mismatch: <name> (declared: …, registered: …)`，激活抛错用 `error: plugin failed to activate: <name> (<reason>)`。以上失败只丢弃当前项。显式文件不可读、语法或结构非法时，整表在求值前回退，输出 `error: invalid plugin config`。无参数静默使用内置项。
+
 ## 扩展点清单
 
 以下文件名相对于 `src/`。两种装配共享 `host/PluginHost.ts` 的 `activate`。注册对象通过行为校验后暂存，按类别核对清单并一次提交。失败时撤销当前插件，保留已有注册，继续下一项。
 
 | 接口与职责 | 内核调用位置 | 实现及缺省行为 | 违约处理 |
 |---|---|---|---|
-| ShapeProvider 负责类型、创建和读回 | domain/ShapeFactory.ts 的 create、xmlProvider，infrastructure/XmlSvgCodec.ts 的 selectProvider | 默认六种图形及可选 BoxProvider。禁用后旧版 box 读为普通组并警告 | 重名或 XML 映射冲突拒绝当前插件。读入失败保持原文档 |
-| CommandProvider 解析命令，CommandExecutable 负责执行 | application/CommandDispatcher.ts 的 executeProvider、parseWithScopedContext、runWithScopedContext | BuiltinCommandProvider 保留原命令，StatsCommandProvider 和 DirCommandProvider 增加查询 | 未注册时报 unknown command。异步解析或非字符串行结果按命令错误处理 |
-| AttributeHandler 匹配属性并编辑候选文档 | application/AttributeHandlers.ts 的 set、match、apply | BoxFillHandler 写矩形，BoxLabelHandler 写文本。零匹配使用原白名单 | 多匹配写入前拒绝。局部写入失败回滚，apply 结束关闭端口 |
-| TreeDecorator 为树行提供后缀 | application/TreeDecorators.ts 的 suffixes 和 label，EditorSession.ts 的 notify 提供状态 | BoxTypeLabel 与 ModifiedStar 依次追加标签。无插件时树行不变 | 标签必须为同步单行字符串。观察者失败不撤销提交，后续观察者仍收到通知 |
+| [ShapeProvider](../src/domain/ShapeProvider.ts) 负责类型、创建和读回 | domain/ShapeFactory.ts 的 create、xmlProvider，infrastructure/XmlSvgCodec.ts 的 selectProvider | Rect、Circle、Ellipse、Line、Text、Group 的 Provider 及可选 BoxProvider。禁用后旧版 box 读为普通组并警告 | 重名或 XML 映射冲突拒绝当前插件。读入失败保持原文档 |
+| [CommandProvider](../src/application/CommandProvider.ts) 解析命令，CommandExecutable 负责执行 | application/CommandDispatcher.ts 的 executeProvider、parseWithScopedContext、runWithScopedContext | BuiltinCommandProvider 保留原命令，StatsCommandProvider 和 DirCommandProvider 增加查询 | 未注册时报 unknown command。异步解析或非字符串行结果按命令错误处理 |
+| [AttributeHandler](../src/application/AttributeHandler.ts) 匹配属性并编辑候选文档 | application/AttributeHandlers.ts 的 set、match、apply | BoxFillHandler 写矩形，BoxLabelHandler 写文本。零匹配使用原白名单 | 多匹配写入前拒绝。局部写入失败回滚，apply 结束关闭端口 |
+| [TreeDecorator](../src/application/TreeDecorator.ts) 为树行提供后缀 | application/TreeDecorators.ts 的 suffixes 和 label，EditorSession.ts 的 notify 提供状态 | BoxTypeLabel 与 ModifiedStar 依次追加标签。无插件时树行不变 | 标签必须为同步单行字符串。观察者失败不撤销提交，后续观察者仍收到通知 |
+
+下表列出可直接核对的运行期拒绝结果。命令错误由 CliShell 写到 stderr。输入无效时保持会话可用。
+
+| 触发条件 | 诊断示例 |
+|---|---|
+| 未启用 box 或图形回调返回 Promise | `error: unknown shape type: box (is the plugin loaded?)` 或 `error: shape provider must be synchronous` |
+| 未启用 stats 或命令执行结果含非字符串 | `error: unknown command: stats` 或 `error: command stats must return string lines` |
+| 两个处理器同时命中 n.fill 或回调异步 | `error: multiple attribute handlers for n.fill` 或 `error: attribute handlers must be synchronous` |
+| 树标签含换行或观察者出错 | `error: tree decorator must return a single-line string` 或 `error: document state observer failed` |
 
 ## 迭代与设计决策
 
@@ -49,8 +76,12 @@ Phase 1 的分派器和工厂负责固定能力。Phase 2 把实现选择移到�
 - [清单校验与原子注册](p2/A/ADR-01-manifest-validation.md)、[属性编辑事务](p2/E/ADR-01-attribute-transaction.md)、[XML 降级](p2/D/ADR-01-box-readback.md)、[保存基准与祖先标记](p2/E/ADR-02-modified-star.md)
 - [命令与目录适配器](p2/C/command-extension-and-adapter.md)。DirCommand 调用 DirectoryPort，NodeDirectoryAdapter 将 Node 目录项映射为端口数据。测试可注入目录替身。
 - [VS Code 扩展说明、截图和复用分析](p2/B/extension.md) 与 [启动步骤](../extensions/svg-outline/README.md)
-- [双入口回放素材](../tools/replay/sessions) 及 [指标复算](../docs/metrics/README.md)。在实际代码提交上运行 `node --experimental-strip-types tools/metrics/lines.ts --base final --head HEAD --complexity --out docs/metrics/phase2.md`。三份回放工具源码在未分类栏单列，VS Code 扩展单列。
+- [双入口回放素材](../tools/replay/sessions) 及 [指标复算](../docs/metrics/README.md)。见[框架指标](../docs/metrics/framework.md)和[最终源码指标](../docs/metrics/phase2.md)。三份回放工具源码在未分类栏单列，VS Code 扩展单列。
 - 交接记录依次见 [A](p2/A/HANDOFF.md)、[B](p2/B/HANDOFF.md)、[C](p2/C/HANDOFF.md)、[D](p2/D/HANDOFF.md)、[E](p2/E/HANDOFF.md)。[dsh 插件](https://github.com/pdker1/dsh-multimodel-supervisor)独立交付。
+
+## 课堂验收
+
+[集成报告](p2/A/INTEGRATION.md)列出五组接入提交、逐项差异、回放结果、扩展实测与独立 DSH 交付范围。可先用[根目录示例](../README.md)验证编辑，再切换 `--code` 重放同一命令。目录适配器仅读取当前目录第一层，含隐藏项，目录、文件、符号链接、其他依次输出，同类按 JS 字符串的 UTF-16 码元顺序排列。输出日志须放在工作目录之外。
 
 ## Phase 1 原始记录
 

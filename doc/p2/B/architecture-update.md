@@ -1,5 +1,7 @@
 # 联调后更新 CLI 架构图
 
+集成图见[Phase 2 依赖关系](../A/phase2.puml)。以下为 B 原交接的制图步骤。
+
 由 A 使用与[指标复算](../../../docs/metrics/README.md)一致的集成提交画图。保留 `final` 的[基线图源](phase1-architecture.puml)和[预览](phase1-architecture.png)。下文的 D08 仅演示如何核对依赖，尚未集成其他分支。
 
 ## 1. 确定版本和模块

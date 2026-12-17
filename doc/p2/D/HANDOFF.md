@@ -1,5 +1,9 @@
 # D 组交接记录
 
+**集成交接**　XML 兼容、box 构建、读回与复合节点保护已联调。见[集成报告](../A/INTEGRATION.md)。下文的分支和审核状态保留当时记录。
+
+## 原阶段记录
+
 **当前进度**　chinacodeking（jhcoding）· D01–D08 均已实现，本机复验通过，[PR #19](https://github.com/arcflute/svg-editor-phase2/pull/19) 已创建（暂以 D07 分支为依赖目标）；D01 [PR #11](https://github.com/arcflute/svg-editor-phase2/pull/11)、D02 [PR #12](https://github.com/arcflute/svg-editor-phase2/pull/12)、D03 [PR #14](https://github.com/arcflute/svg-editor-phase2/pull/14)、D04 [PR #15](https://github.com/arcflute/svg-editor-phase2/pull/15)、D05 [PR #16](https://github.com/arcflute/svg-editor-phase2/pull/16)、D06 [PR #17](https://github.com/arcflute/svg-editor-phase2/pull/17)、D07 [PR #18](https://github.com/arcflute/svg-editor-phase2/pull/18) 仍开放且未合并。A 接入证明与成员本人人工复核待后续完成。
 
 ## D01 · 通用 ShapeProvider 注册、构造与参数描述

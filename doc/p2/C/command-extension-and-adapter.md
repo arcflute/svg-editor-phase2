@@ -1,6 +1,6 @@
 # 角色 C · `Command` 扩展点、`dir` 适配器与回放素材核对清单
 
-本文汇总角色 C（命令分发、`stats`、`dir` 与回放工具）在最终交付时对应题面与 [lab2-C/PLAN.md](../../../lab2-C/PLAN.md) 的代码级核对清单，所有路径、符号名与错误消息均核对自当前仓库源码与实测输出。
+本文汇总角色 C（命令分发、`stats`、`dir` 与回放工具）在最终交付时对应题面与 仓库外任务文件 `lab2-C/PLAN.md` 的代码级核对清单，所有路径、符号名与错误消息均核对自当前仓库源码与实测输出。
 
 ---
 
@@ -22,7 +22,7 @@
 
 | 模块 | 文件路径 | 调用函数 / 方法 | 具体行为 |
 |---|---|---|---|
-| 启动入口（组合根） | [main.ts](../../../src/bootstrap/main.ts) | 顶层模块入口 | 构造 `ShapeFactory`、`EditorSession`、`CommandDispatcher` 与 `CliShell` 并调用 `shell.run()`（A07 接线后于此注入 `defaultCommandProviders` + 插件命令及 `readRoot`）。 |
+| 启动入口（组合根） | [main.ts](../../../src/bootstrap/main.ts) 和 [editor.ts](../../../src/bootstrap/editor.ts) | createEditor、shell.run | boundCommands 延迟获取最终会话。组合根注入已登记命令及 readRoot，CliShell 启动读写循环。 |
 | CLI 传输层 | [CliShell.ts](../../../src/cli/CliShell.ts) | `CliShell.run` | 逐行经 `Tokenizer.tokenize` 分词后调用 `this.dispatcher.execute(tokens)`；捕获异常并写 `error: <message>\n` 到 `errorOutput`，主进程继续运行。 |
 | 命令分发器构造与注册 | [CommandDispatcher.ts](../../../src/application/CommandDispatcher.ts) | `CommandDispatcher.constructor`、`CommandDispatcher.registerProviders` | 接收自定义 `commands` 或回退调用 `defaultCommandProviders(this.session, this.factory)`；遍历并校验每个 `CommandProvider` 契约，按注册顺序写入私有只读 `#providers`（`ReadonlyMap`）与 `#descriptions`。 |
 | 命令查询接口 | [CommandDispatcher.ts](../../../src/application/CommandDispatcher.ts) | `CommandDispatcher.descriptions`、`CommandDispatcher.names`、`CommandDispatcher.has` | 对内/外只读暴露已注册命令描述、命令名列表及是否存在判断。 |
@@ -94,4 +94,4 @@
 3. **预验证与 A09 对接状态**：
    - `phase1-basic`：已在 Node `v22.24.0` 下对照 `refs/tags/final^{commit}`（`9a797701ca09756ccd634caa7d82cc9ce0ca34cd`）实测逐字节一致（`MATCH`）；
    - `new-commands`：已用角色 C 测试装配入口（`tests/p2/C/replayHarness.ts` 加载 `plugins/stats` + `plugins/dir`）实测自比 `MATCH`、输出 6 次 `stats` 与 3 次不变 `dir`；
-   - `box-workflow`：已在 `tools/replay` 下以替身入口验证通道与单空格检出（偏移 5 退 1），**待 A09 组装 D 的 `box` 与 E 的标签插件后用真实双入口复验**。
+   - `box-workflow`：已在 `tools/replay` 下以替身入口验证通道与单空格检出（偏移 5 退 1），A09 在相同临时目录以两条正式入口复验三份素材，退出码、stdout、stderr 和文件字节一致。

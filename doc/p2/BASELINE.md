@@ -2,7 +2,7 @@
 
 ## 先确认起点
 
-A01 交付协作规则和行为约定。**A01 合入后，组长核实 PR #1 的实际合并结果与远端 `develop`，向 A–E 公布该合并结果的完整 40 位提交 SHA。团队起点必须与这个值完全一致。** 此前不要用下表中的旧基线或 A01 的 PR head 分发任务。F 从 [dsh-plugin 的 main](https://github.com/arcflute/dsh-plugin/tree/main) 独立开始。
+A01 交付协作规则和行为约定。**A01 合入后，组长核实 PR #1 的实际合并结果与远端 `develop`，向 A–E 公布该合并结果的完整 40 位提交 SHA。团队起点必须与这个值完全一致。** 此前不要用下表中的旧基线或 A01 的 PR head 分发任务。F 原计划从 dsh-plugin 独立开始，实际交付见 [dsh-multimodel-supervisor](https://github.com/pdker1/dsh-multimodel-supervisor)。本节保留 A01 的历史约定。
 
 | A00 核实的历史来源 | Git 对象 ID |
 |---|---|

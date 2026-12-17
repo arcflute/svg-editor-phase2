@@ -1,5 +1,13 @@
 # 从 Git 历史核对行数和圈复杂度
 
+## 本次交付
+
+[框架报告](framework.md)对应无插件演示父提交 `90b24cfc9fb65f3c016def656158827cc7e79629`。[完整报告](phase2.md)对应源码提交 `ea0c777f7937c04c58118a3af62004dcffaf496b`，此后只归档文档。使用下列命令输出到仓库外，可避免改写归档。用最终检出点替换候选号时，提交号会变化。测试与样例不计入生产代码，未分类的三项是回放工具，扩展单列。
+
+```sh
+node --experimental-strip-types tools/metrics/lines.ts --base final --head ea0c777f7937c04c58118a3af62004dcffaf496b --complexity --out ../phase2-check.md
+```
+
 ## 复算圈复杂度
 
 在仓库根目录使用 Node.js 22.15+，先用 `npm ci` 安装锁文件中的开发依赖。加上 `--complexity` 会加载 TypeScript 编译器，生成包含逐文件职责、行数和圈复杂度（CC）的清单。省略该选项时仅计算行数，无需安装依赖。

@@ -1,7 +1,7 @@
 # Git 源文件清单、行数与圈复杂度变化
 
 - 基准提交 9a797701ca09756ccd634caa7d82cc9ce0ca34cd
-- 候选提交 477af55e543f206fdc158171bec70bc6e7589582
+- 候选提交 90b24cfc9fb65f3c016def656158827cc7e79629
 - 工具版本为 Git Metrics 1.1、TypeScript 5.9.3、Node.js v22.24.0、git version 2.50.1 (Apple Git-155)
 - 分类规则 SHA-256 为 cbf37bc0c6e1815ff9599dda75983aca4bbac2326d69de20fa751ca367f9064a
 
@@ -14,10 +14,10 @@
 
 | 范围 | 基准文件 | 候选文件 | 文件增量 | 基准行 | 候选行 | 行数增量 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 内核 | 57 | 86 | +29 | 1922 | 3049 | +1127 |
-| 装配处 | 1 | 7 | +6 | 18 | 371 | +353 |
+| 内核 | 57 | 86 | +29 | 1922 | 3057 | +1135 |
+| 装配处 | 1 | 7 | +6 | 18 | 408 | +390 |
 | 插件 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **CLI 合计** | 58 | 93 | +35 | 1940 | 3420 | +1480 |
+| **CLI 合计** | 58 | 93 | +35 | 1940 | 3465 | +1525 |
 | VS Code 扩展 | 0 | 3 | +3 | 0 | 98 | +98 |
 | 未分类 | 0 | 0 | 0 | 0 | 0 | 0 |
 
@@ -29,10 +29,10 @@
 
 | 范围 | 基准函数 | 基准决定点 | 基准 CC | 候选函数 | 候选决定点 | 候选 CC | CC 增量 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 内核 | 328 | 250 | 578 | 445 | 432 | 877 | +299 |
-| 装配处 | 0 | 2 | 2 | 33 | 110 | 143 | +141 |
+| 内核 | 328 | 250 | 578 | 445 | 435 | 880 | +302 |
+| 装配处 | 0 | 2 | 2 | 43 | 119 | 162 | +160 |
 | 插件 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **CLI 合计** | 328 | 252 | 580 | 478 | 542 | 1020 | +440 |
+| **CLI 合计** | 328 | 252 | 580 | 488 | 554 | 1042 | +462 |
 | VS Code 扩展 | 0 | 0 | 0 | 6 | 21 | 27 | +27 |
 | 未分类 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
@@ -45,13 +45,13 @@
 | src/application/AttributeHandler.ts | 约定属性处理器如何匹配目标并执行修改 | — | 8 | +8 | — | 0 | 0 |
 | src/application/AttributeHandlers.ts | 匹配唯一的属性处理器，无匹配时按内置规则赋值 | — | 103 | +103 | — | 34 | +34 |
 | src/application/BackCommand.ts | 将图形移到同级图形的最底层 | 17 | 17 | 0 | 3 | 3 | 0 |
-| src/application/BuiltinCommandProvider.ts | 待补充职责 | — | 39 | +39 | — | 4 | +4 |
+| src/application/BuiltinCommandProvider.ts | 将现有命令解析器绑定到编辑会话 | — | 39 | +39 | — | 4 | +4 |
 | src/application/CanvasCommand.ts | 查询或设置当前画布的宽度和高度 | 15 | 15 | 0 | 4 | 4 | 0 |
 | src/application/Command.ts | 定义命令在编辑会话中执行并返回文本行的接口 | 5 | 5 | 0 | 0 | 0 | 0 |
-| src/application/CommandContext.ts | 待补充职责 | — | 22 | +22 | — | 0 | 0 |
+| src/application/CommandContext.ts | 定义命令在解析和执行期可读取的上下文 | — | 22 | +22 | — | 0 | 0 |
 | src/application/CommandDescription.ts | 定义命令帮助所用的语法、说明和实现状态 | 5 | 5 | 0 | 0 | 0 | 0 |
 | src/application/CommandDispatcher.ts | 按名称查找命令，检查文档状态并解析执行 | 77 | 190 | +113 | 28 | 68 | +40 |
-| src/application/CommandProvider.ts | 待补充职责 | — | 16 | +16 | — | 0 | 0 |
+| src/application/CommandProvider.ts | 声明命令提供者和可执行对象接口 | — | 16 | +16 | — | 0 | 0 |
 | src/application/CommandToken.ts | 记录命令词的文本值及其是否带引号 | 5 | 5 | 0 | 0 | 0 | 0 |
 | src/application/CreateCommand.ts | 按类型创建图形并插入文档根节点或指定分组 | 40 | 43 | +3 | 10 | 12 | +2 |
 | src/application/DeleteCommand.ts | 按标识删除图形及其整棵子树 | 20 | 21 | +1 | 3 | 3 | 0 |
@@ -75,7 +75,7 @@
 | src/application/RedoCommand.ts | 请求会话恢复最近一次被撤销的编辑 | 15 | 15 | 0 | 2 | 2 | 0 |
 | src/application/SaveCommand.ts | 将当前文档保存到指定路径或沿用已有路径 | 14 | 14 | 0 | 4 | 4 | 0 |
 | src/application/ScaleCommand.ts | 按给定倍率缩放指定图形的几何数据 | 21 | 22 | +1 | 3 | 3 | 0 |
-| src/application/SessionCommandAdapter.ts | 待补充职责 | — | 16 | +16 | — | 2 | +2 |
+| src/application/SessionCommandAdapter.ts | 将会话命令适配为统一的命令执行接口 | — | 16 | +16 | — | 2 | +2 |
 | src/application/SetCommand.ts | 解析目标、属性名和值并更新图形属性 | 28 | 29 | +1 | 4 | 3 | -1 |
 | src/application/ShowCommand.ts | 查询并展示指定图形的属性和父节点 | 19 | 19 | 0 | 3 | 3 | 0 |
 | src/application/SvgCodec.ts | 定义 SVG 文本与文档之间的编解码接口及读取警告 | 6 | 6 | 0 | 0 | 0 | 0 |
@@ -85,7 +85,7 @@
 | src/application/TreeDecorators.ts | 遍历文档视图，按注册顺序校验并拼接节点标签 | — | 54 | +54 | — | 17 | +17 |
 | src/application/UndoCommand.ts | 请求会话撤销最近一次可回退的编辑 | 15 | 15 | 0 | 2 | 2 | 0 |
 | src/application/UngroupCommand.ts | 解散指定分组并将其子节点移回上一层 | 17 | 17 | 0 | 3 | 3 | 0 |
-| src/application/defaultCommands.ts | 待补充职责 | — | 78 | +78 | — | 27 | +27 |
+| src/application/defaultCommands.ts | 按帮助顺序注册内置命令并注入运行时端口 | — | 78 | +78 | — | 27 | +27 |
 | src/cli/CliShell.ts | 逐行读取命令，调用分发器并输出结果或错误 | 48 | 48 | 0 | 6 | 6 | 0 |
 | src/cli/Tokenizer.ts | 切分命令行，处理双引号、转义字符和整行注释 | 41 | 41 | 0 | 20 | 20 | 0 |
 | src/domain/BuiltinShapeProvider.ts | 统一内置图形的构造流程、属性赋值和容器校验 | — | 24 | +24 | — | 6 | +6 |
@@ -118,11 +118,11 @@
 | src/domain/Validation.ts | 统一校验数值、缩放倍率、文本和节点插入位置 | 47 | 47 | 0 | 19 | 19 | 0 |
 | src/domain/defaultShapes.ts | 按固定顺序创建并注册六种内置图形提供器 | — | 20 | +20 | — | 3 | +3 |
 | src/host/ContributionManifest.ts | 校验插件声明并比对声明与实际注册的扩展名称 | — | 62 | +62 | — | 26 | +26 |
-| src/host/PluginHost.ts | 同步激活插件并校验注册内容，失败时丢弃本次注册 | — | 114 | +114 | — | 42 | +42 |
+| src/host/PluginHost.ts | 同步激活插件并校验注册内容，失败时丢弃本次注册 | — | 122 | +122 | — | 45 | +45 |
 | src/infrastructure/FileDocumentStore.ts | 读取 UTF-8 文件并通过同目录临时文件原子替换目标 | 28 | 28 | 0 | 7 | 7 | 0 |
 | src/infrastructure/XmlElement.ts | 定义 XML 解析过程中暂存元素属性和子节点的数据结构 | 7 | 7 | 0 | 0 | 0 | 0 |
 | src/infrastructure/XmlSvgCodec.ts | 解析 SVG 为文档并收集警告，将文档编码为 XML | 139 | 196 | +57 | 70 | 81 | +11 |
-| src/infrastructure/legacySvg.ts | 待补充职责 | — | 4 | +4 | — | 2 | +2 |
+| src/infrastructure/legacySvg.ts | 识别可按旧版容器兼容读取的标记 | — | 4 | +4 | — | 2 | +2 |
 | src/registry/DuplicateRegistrationError.ts | 报告同一扩展类别中的重名注册错误 | — | 8 | +8 | — | 1 | +1 |
 | src/registry/PluginRegistry.ts | 按类别暂存、提交或丢弃插件注册，并查询已注册实现 | — | 106 | +106 | — | 28 | +28 |
 | src/registry/Registration.ts | 定义图形、命令、属性和装饰器四类扩展的注册接口 | — | 6 | +6 | — | 0 | 0 |
@@ -133,9 +133,9 @@
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | src/bootstrap/assembleCodePlugins.ts | 按声明顺序激活代码中配置的插件实例并收集诊断信息 | — | 29 | +29 | — | 4 | +4 |
 | src/bootstrap/assembleConfiguredPlugins.ts | 按配置顺序逐个解析、加载并激活插件 | — | 49 | +49 | — | 18 | +18 |
-| src/bootstrap/codePlugins.ts | 待补充职责 | — | 4 | +4 | — | 0 | 0 |
-| src/bootstrap/editor.ts | 待补充职责 | — | 100 | +100 | — | 39 | +39 |
-| src/bootstrap/main.ts | 组装图形工厂、存储、编解码器和编辑会话，启动命令行 | 18 | 21 | +3 | 2 | 9 | +7 |
+| src/bootstrap/codePlugins.ts | 声明代码模式使用的插件实例和清单 | — | 4 | +4 | — | 0 | 0 |
+| src/bootstrap/editor.ts | 绑定稳定的同步端口，构造注册表、会话和分派器 | — | 137 | +137 | — | 58 | +58 |
+| src/bootstrap/main.ts | 选择装配模式、输出启动诊断并启动命令行 | 18 | 21 | +3 | 2 | 9 | +7 |
 | src/bootstrap/readPluginConfig.ts | 读取并校验指定的插件配置，整理模块路径和选项 | — | 62 | +62 | — | 25 | +25 |
 | src/bootstrap/resolvePlugin.ts | 定位插件模块入口并读取插件清单中的声明 | — | 106 | +106 | — | 48 | +48 |
 
@@ -163,6 +163,6 @@
 | --- | ---: | ---: |
 | 工具配置 | 1 | 1 |
 | 指标脚本及报告 | 0 | 13 |
-| 测试和样例数据 | 22 | 62 |
+| 测试和样例数据 | 22 | 63 |
 | 非 TypeScript 或 JavaScript 文件 | 29 | 50 |
-| 合计 | 52 | 126 |
+| 合计 | 52 | 127 |
