@@ -204,3 +204,5 @@ N 为文档节点/文本总量、H 为历史数：编辑/恢复 O(N+H)，历史�
 作业 §6 和 §6.1 A 均经开发/编译入口运行，输出一致、退出 0；§6 两条预期错误，流程图无错误。临时目录真实产物复制为 [demo.svg](../examples/demo.svg)、[flowchart.svg](../examples/flowchart.svg)，非手工伪造。19 条帮助和规范错误有进程测试。没有覆盖率百分比、性能基准或教师验收声明。
 
 最终重装复验、图源/图像、浏览器预览、文档链接、矩阵、原文哈希、Git 同步与 final 标签记录见 [acceptance.md](acceptance.md)。未完成项明确标注，不以测试数量代替。
+
+[集成节点与双模式证据](p2/A/INTEGRATION.md) · [框架指标](../docs/metrics/framework.md) · [最终代码指标](../docs/metrics/phase2.md)

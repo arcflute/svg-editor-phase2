@@ -575,3 +575,6 @@ R1 四组子进程 stderr 均为空，then 调用次数均为 0。前两组各�
 - 单独复现新增用例可执行 `NODE_OPTIONS=--unhandled-rejections=strict npm test -- tests/bootstrap/assembleConfiguredPlugins.test.ts --reporter=verbose -t 'never calls a named then export'`。
 
 **边界和待核项**　使用 Node 原生 data URL 模块，每个不同入口 URL 对应一个可缓存的包装模块。插件自身未决的顶层 await 仍可阻塞加载，未添加运行超时或隔离。未在本机发现可用的 Node 22.15.0，留待独立复核。A06 组长本人验收与 ChatGPT 对新 head 的复审均待确认。
+
+## A 统一集成与验证
+已在独立副本完成现有 PR 的整合、修复与双模式回归。详见 [交接与证据](INTEGRATION.md)。本条记录仅确认本地自动化结果，远端发布和人工验收单独核对。
