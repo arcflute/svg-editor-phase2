@@ -54,6 +54,19 @@ printf '%s\n' init 'create rect r1 10 20 100 50 red' tree undo tree redo tree | 
 
 组长本人尚未确认。请复现上面的会话，观察三次 tree 和错误流，核查 AI 建议、角色边界和基线方法。实际审核意见和修改按原 PR 续记。未合入的 head 不可作为全组起点。
 
+## A 接管第二轮 · D03 XML 兼容性（2026-12-17，本地待复核）
+
+本条是独立修复记录。保留 A01 旧交接和 D 的全部记录。本轮未写入 GitHub，未批准、改目标或合并 PR，未进入 A07。组长本人验收、ChatGPT 对本次补丁的独立审核均待确认。
+
+- 来源为 [#14](https://github.com/arcflute/svg-editor-phase2/pull/14) 的 `p2/D/03-xml-readback`，head `839b9ca5ef23af1a81555004f86f26a390fea44c`。A 本地分支 `p2/A/fix-d03-xml-compat` 的实现和测试提交为 `47a38c67e4795641d867c8ddb41fc9cf7083f962`。该分支不含 E01、#15 或其他待合成员分支。
+- 首批限 #21、#22、#23、#24、#31、#32、#33、#25、#26、#11、#12。自 A06 `704d519f6c2793fc790ad96afd1468b1f9528796` 独立重演，累计 tree `d8bb9d3d1f9d48dfec2a13bd305066d983a4e7b6` 与保留副本一致。新版只读预检退出 0，无可见 CI。纯候选根 492/492（含严格复测 43），扩展 31/31，指标 19/19，XML 11/11。此前的 13 项方案已撤回。
+- 原因与反例。原 #14 把未知容器标记一律降级，且将原有未知 g 拒绝用例改为 rect。原自带 406/406，独立 XML 对照仅 7/11。真实会话先读入已有文件并建立 1 次 undo 与 1 次 redo。读取带未知标记的文件后，旧实现替换了活动文档、默认路径及历史，继续无参数保存会抹掉原文件标记。初加测试 4 项失败，最终测试单独覆盖到原实现时 77 项中 8 项失败。
+- 文件与接口。`src/infrastructure/XmlSvgCodec.ts` 保留单参数构造，第二参数可注入可信同步规则 `(elementName, dataKind) => boolean`，替换默认规则。`src/infrastructure/legacySvg.ts` 仅声明旧文件格式 `g` 与 `box` 的精确组合。只有普通容器、单行非空标记且规则明确返回 true 才能降级。已注册的专用读取器先处理，失败向上传播。其他标记报 `unsupported data-kind`，解码失败发生在会话提交之前。未调整领域、加载器或分派器，未引入插件。
+- 保留普通 g、旧 box 警告及子树。拒绝空白、跨行标记及错误叶子标记。降级警告中的 ID 换行仅在展示时替换为空格，文档 ID 原样保留。首版过早拒绝标记会遮蔽负宽度、未知子节点等原诊断。扩展反例后将降级判定放在普通形状验证之后，保持原错误优先级。恢复 g 断言并保留 rect，widget 改为显式注入，同时验证默认拒绝。
+- Codex 本机实测（macOS arm64，Node 22.24.0，npm 10.9.9）。`npm run typecheck`、`npm test -- tests/application/DocumentCommands.test.ts tests/infrastructure/XmlSvgCodec.test.ts tests/p2/D/XmlProviderReadback.test.ts --reporter=verbose`、`npm test`、`npm run build` 通过，专项 77/77，独立分支 24 文件 416/416。独立 XML 工具 11/11，额外编解码对照 24/24。三组 CLI 的退出码、双流及保存字节与 final 相同。
+- 另在纯 11 项候选上本地试合修复实现，再合入 [#15](https://github.com/arcflute/svg-editor-phase2/pull/15) 的 `f224b9a243aa30f86d1ccbc529a540fb66d5c7c6`，无冲突，32 文件 510/510，严格专项 43/43，XML 11/11 与额外 24/24，CLI 三组一致。#15 没有改回 XML。E01 独立保留在 `22a47236611256f2317c51164bd1fe07409bae36`，另行构建并复验属性回调 14/14。
+- 后续由组长决定是否以专门修复 PR 先更新 #14 来源，再复审 #14 的新 head。不得先合有缺陷的旧版。#15 须等修复后 #14 正式合入再改目标复核。
+
 ## A01-R1 审核修订（2026-12-14）
 
 沿用 [PR #1](https://github.com/arcflute/svg-editor-phase2/pull/1) 和 `p2/A/01-baseline` → `develop`。上轮审核 head 为 `97eb420ddb71f821b67df2cfd95a94823a0f8761`。本轮仅修订原三份文档，不新建 PR，不重置计时。
