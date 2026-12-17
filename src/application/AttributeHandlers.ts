@@ -1,3 +1,4 @@
+import { isPromise } from 'node:util/types';
 import { ArgumentParser } from './ArgumentParser.js';
 import { InputError } from './InputError.js';
 import type { AttributeHandler } from './AttributeHandler.js';
@@ -65,8 +66,13 @@ export class AttributeHandlers {
 
   // A TypeScript void callback can still be async. It cannot complete a synchronous set.
   private requireSynchronous(result: unknown): void {
-    if (result && typeof result === 'object' && 'then' in result && typeof result.then === 'function') {
-      void Promise.resolve(result).catch(() => {}); // The command already reports the contract violation.
+    if (isPromise(result)) {
+      // Bypass a shadowed then and discard both outcomes to avoid re-assimilating the fulfillment value.
+      void Promise.prototype.then.call(result, () => undefined, () => undefined);
+      throw new InputError('attribute handlers must be synchronous');
+    }
+    if (result !== null && (typeof result === 'object' || typeof result === 'function') &&
+      'then' in result && typeof result.then === 'function') {
       throw new InputError('attribute handlers must be synchronous');
     }
   }
