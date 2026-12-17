@@ -1,6 +1,6 @@
 # B · VS Code 扩展与指标工具交接
 
-**当前进度**　[B01 #21](https://github.com/arcflute/svg-editor-phase2/pull/21)、[B02 #22](https://github.com/arcflute/svg-editor-phase2/pull/22) 和 [B03 #23](https://github.com/arcflute/svg-editor-phase2/pull/23) 均已提交。B03 本地 21 项测试通过，下一步为 B04 编辑刷新与残缺 XML 恢复。
+**当前进度**　[B01 #21](https://github.com/arcflute/svg-editor-phase2/pull/21)、[B02 #22](https://github.com/arcflute/svg-editor-phase2/pull/22) 和 [B03 #23](https://github.com/arcflute/svg-editor-phase2/pull/23) 已提交。B04 编辑刷新与残缺 XML 恢复已通过 31 项自动化测试和扩展开发宿主人工验证。[B04 #24](https://github.com/arcflute/svg-editor-phase2/pull/24) 已提交。下一步为 B05 扩展安装示例、模式与复用分析、截图及架构图。
 
 ## B01 · SVG 文件标记及过滤
 
@@ -133,3 +133,47 @@ code --new-window --extensionDevelopmentPath="$($PWD.Path)" .\tests\fixtures
 - 在扩展开发宿主中以文本方式打开 `navigation.svg`。若跳转后显示图像预览，切回文本编辑器再检查大纲。成员已确认可跳转。复核位置为 `rect#start` 第 3 行、`circle#终点` 第 6 行、`rect#left` 与 `rect#right` 第 7 行的两个不同位置。上述四处行列也已用模拟宿主加载编译入口逐项验证。
 
 无需额外接线。下一步 B04 验证编辑后的大纲刷新、残缺 XML 和恢复。
+
+## B04 · 编辑刷新与残缺 XML 恢复
+
+| 项目 | 记录 |
+| --- | --- |
+| 成员与分支 | cyy251（B），`p2/B/04-svg-refresh`，暂以 `p2/B/03-svg-navigation` 为目标，最终合入 `develop` |
+| 父分支基线 | `c6988c4fce49cff4302846fb5ae83fc49cdffc4b`，含 B03 的 PR 记录 |
+| 实现提交 | `a7fd9615596d4c381b1170d43be6954a2c1daef7`，共 4 个扩展文件 |
+| 上一条 PR | [B03 #23](https://github.com/arcflute/svg-editor-phase2/pull/23)，北京时间 2026-12-16 11:27:33 创建 |
+| 最早新建时间 | 2026-12-16 11:47:33（北京时间），按 #23 的 GitHub 创建时间加 20 分钟 |
+| 本次 PR | [#24](https://github.com/arcflute/svg-editor-phase2/pull/24) · 2026-12-16 11:56:12（北京时间），GitHub 创建时间为 `2026-12-16T03:56:12Z` |
+| 首次核对 | `p2/B/04-svg-refresh` → `p2/B/03-svg-navigation`，分支头为 `92038b9b2d7ef1b31f81cb00915cac9e1aacd68c`。创建时 2 个提交、5 个变更文件，包含本交接文档。PR 为 Open，无冲突，GitHub 检查数为 0 |
+| 下次最早新建 PR | 2026-12-16 12:16:12（北京时间）。创建前复核本人在两个项目仓库的最新记录 |
+
+### 行为与接口
+
+- [SvgDocumentSymbolProvider.ts](../../../extensions/svg-outline/src/SvgDocumentSymbolProvider.ts) 保留原生大纲的刷新机制。VS Code 调用 `provideDocumentSymbols(document, token)` 时，已取消的请求直接返回空数组。其他请求读取当前编辑区文本，独立生成名称、层级和源码位置。空文档或 XML 解析失败时返回空数组，修复后下次请求重新生成整棵树。
+- [单元测试](../../../extensions/svg-outline/tests/SvgDocumentSymbolProvider.test.ts) 增加 10 项，覆盖未保存编辑、增删节点、位置更新、残缺和无效 XML、恢复、文档隔离、请求取消及宿主异常。演示样例见 [editing.svg](../../../extensions/svg-outline/tests/fixtures/editing.svg)，操作步骤见 [扩展 README](../../../extensions/svg-outline/README.md) 的 B04 小节。
+
+### 验证与复现
+
+在仓库根目录使用 PowerShell 复现。新窗口中以文本方式打开 `editing.svg`，关闭自动保存，逐步观察“大纲”。
+
+```powershell
+Set-Location .\extensions\svg-outline
+npm.cmd ci
+npm.cmd run check
+code --new-window --extensionDevelopmentPath="$($PWD.Path)" .\tests\fixtures
+```
+
+| 操作 | 扩展开发宿主实测结果（成员确认） |
+| --- | --- |
+| 打开样例并展开大纲 | `svg` → `g#scene` → `rect#before` |
+| 不保存，将 `before` 改成 `after`，在矩形上方插入空行 | 节点变为 `rect#after`，点击后定位到第 4 行 |
+| 删除 `</svg>` 的最后一个 `>` | 大纲暂时清空，编辑器保持可用 |
+| 撤销删除 | 大纲恢复，重新显示 `rect#after` |
+
+- AI 建议沿用 VS Code 的刷新机制，跳过已取消的请求，并仅对解析器报告的 XML 错误返回空大纲。先把新测试放到 B03 上运行，31 项中 29 项通过，失败的两项分别复现了取消后仍解析、定位异常被忽略。调整后全部通过。
+- 独立环境用 Node.js 24.21.0 执行 `npm.cmd run typecheck`、`npm.cmd test -- --pool=threads`、`npm.cmd run build`。在 Node.js 22.15.0 下也用项目内的 TypeScript 和 Vitest 复测。两个环境的类型检查、31 项测试和编译均通过，包含文件标记 9 项及大纲 22 项。单元测试模拟 VS Code API，使用实际的 `saxes` 解析器。
+- 在 Node.js 22.15.0 下用模拟宿主加载编译入口，核对 6 份 SVG 的 LF、CRLF 定位，并完成 1,924 轮截断或删除单个 UTF-16 码元后再修复的测试。原始样例保持不变。
+
+### 集成与限制
+
+B04 依赖 [#23](https://github.com/arcflute/svg-editor-phase2/pull/23)。按 #21、#22、#23 的顺序合入 `develop`，每次先把下一条 PR 的目标改为 `develop` 并复核差异，再删除对应父分支。合并 #23 后同样处理 B04。组长无需修改扩展入口或 CLI。当前按请求解析完整文本，超大文档的刷新耗时尚未测量。

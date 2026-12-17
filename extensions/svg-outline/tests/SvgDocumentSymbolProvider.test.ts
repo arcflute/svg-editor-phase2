@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it, vi } from 'vitest';
-import type { DocumentSymbol, Position, Range, SymbolKind, TextDocument } from 'vscode';
+import type { CancellationToken, DocumentSymbol, Position, Range, SymbolKind, TextDocument } from 'vscode';
 import { SvgDocumentSymbolProvider } from '../src/SvgDocumentSymbolProvider.js';
 
 // 单元测试只替代宿主 API。解析 XML、构建 children 均走扩展代码。
@@ -22,7 +22,7 @@ vi.mock('vscode', () => ({
   },
 }));
 
-function outline(text: string) {
+function editableDocument(text: string) {
   const document = {
     getText: () => text,
     positionAt(offset: number) {
@@ -31,7 +31,14 @@ function outline(text: string) {
       return { line: parts.length - 1, character: parts.at(-1)!.length };
     },
   };
-  return new SvgDocumentSymbolProvider().provideDocumentSymbols(document as TextDocument);
+  return {
+    document: document as TextDocument,
+    edit(next: string) { text = next; },
+  };
+}
+
+function outline(text: string) {
+  return new SvgDocumentSymbolProvider().provideDocumentSymbols(editableDocument(text).document);
 }
 
 function tree(symbols: DocumentSymbol[]): unknown[] {
@@ -150,5 +157,73 @@ describe('SVG 大纲源码定位', () => {
       'rect#start', 'text', 'circle#终点', 'rect#left', 'rect#right',
     ]);
     verify(root!, 0, text.length);
+  });
+});
+
+describe('SVG 编辑刷新与恢复', () => {
+  it('同一文档未保存时改名、换行、增删节点，名称和定位一起更新', async () => {
+    const original = await readFile(new URL('./fixtures/editing.svg', import.meta.url), 'utf8');
+    const { document, edit } = editableDocument(original);
+    const provider = new SvgDocumentSymbolProvider();
+    const refresh = () => provider.provideDocumentSymbols(document);
+    const first = refresh();
+    expect(tree(first)).toEqual([['svg', [['g#scene', ['rect#before']]]]]);
+
+    const renamed = original.replace('before', 'after').replace('    <rect', '\n    <rect');
+    edit(renamed);
+    expect(refresh()[0]?.children[0]?.children).toMatchObject([{
+      name: 'rect#after', selectionRange: { start: { line: 3, character: 5 } },
+    }]);
+    edit(renamed.replace('</g>', '<circle id="new"/></g>'));
+    expect(tree(refresh())).toEqual([['svg', [['g#scene', ['rect#after', 'circle#new']]]]]);
+    edit('<svg>\r\n<text>中文🚀</text><circle id="new"/>\r\n</svg>');
+    const last = refresh();
+    expect(tree(last)).toEqual([['svg', ['text', 'circle#new']]]);
+    expect(last[0]?.children[1]?.selectionRange.start).toEqual({ line: 1, character: 18 });
+    expect(tree(first)).toEqual([['svg', [['g#scene', ['rect#before']]]]]);
+  });
+
+  it.each([
+    '',
+    '<svg><g><rect/></g></svg',
+    '<svg><rect/><path id="',
+    '<svg><rect/><g></svg>',
+    '<svg><rect/><!--',
+    '<svg><rect/></svg>extra',
+  ])('残缺或无效的 XML %j 不留下部分节点，修复后立即可用', broken => {
+    const { document, edit } = editableDocument('<svg><rect id="old"/></svg>');
+    const provider = new SvgDocumentSymbolProvider();
+    const refresh = () => provider.provideDocumentSymbols(document);
+    expect(tree(refresh())).toEqual([['svg', ['rect#old']]]);
+    edit(broken);
+    expect(refresh()).toEqual([]);
+    edit('<svg><path id="fixed"/></svg>');
+    expect(tree(refresh())).toEqual([['svg', ['path#fixed']]]);
+  });
+
+  it('同一提供器处理两个文档，临时错误不会影响另一个文档', () => {
+    const provider = new SvgDocumentSymbolProvider();
+    const a = editableDocument('<svg><g>');
+    const b = editableDocument('<svg id="b"/>');
+    expect(provider.provideDocumentSymbols(a.document)).toEqual([]);
+    expect(tree(provider.provideDocumentSymbols(b.document))).toEqual(['svg#b']);
+    a.edit('<svg id="a"/>');
+    expect(tree(provider.provideDocumentSymbols(a.document))).toEqual(['svg#a']);
+  });
+
+  it('已取消的请求跳过读取，后一次请求仍能显示当前内容', () => {
+    const provider = new SvgDocumentSymbolProvider();
+    const { document } = editableDocument('<svg/>');
+    const read = vi.spyOn(document, 'getText');
+    const cancelled = { isCancellationRequested: true } as CancellationToken;
+    expect(provider.provideDocumentSymbols(document, cancelled)).toEqual([]);
+    expect(read).not.toHaveBeenCalled();
+    expect(tree(provider.provideDocumentSymbols(document))).toEqual(['svg']);
+  });
+
+  it('仅将 XML 解析错误视作临时空大纲，宿主定位异常仍能被发现', () => {
+    const { document } = editableDocument('<svg/>');
+    vi.spyOn(document, 'positionAt').mockImplementation(() => { throw new RangeError('偏移错误'); });
+    expect(() => new SvgDocumentSymbolProvider().provideDocumentSymbols(document)).toThrow('偏移错误');
   });
 });
