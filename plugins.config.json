@@ -11,6 +11,9 @@
     },
     {
       "module": "./plugins/box-type"
+    },
+    {
+      "module": "./plugins/modified-star"
     }
   ]
 }
